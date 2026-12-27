@@ -7,6 +7,7 @@ A one-click video and image downloader for X (Twitter), supporting original-size
 ## Features
 
 - Original-size single and multiple image downloads.
+- Optional ZIP packaging for multiple original-size images in one post.
 - Highest available MP4 video quality.
 - Direct GIF and animated WebP conversion, with adjustable resolution and up to 60 FPS sampling.
 - Native-style download menu in the post action bar.
@@ -24,9 +25,18 @@ A one-click video and image downloader for X (Twitter), supporting original-size
 
 Settings and Download history are available from the download menu or Tampermonkey. Click outside a panel, press Esc or click Close to dismiss it. Disable similar scripts to avoid conflicts. Update the existing script rather than uninstalling it first to preserve settings and history.
 
+## Multiple-image ZIP downloads
+
+In Settings → Multiple image downloads, choose Automatically create ZIP or Individual files (default). A ZIP is created only for two or more images from the same post. Single images, videos and GIF/WebP conversions behave as before. Image-only posts always show a single Download images action, which uses the saved setting to choose how the files are saved.
+
+- The archive is named `username_postID_photos.zip` and uses the first image's requested target folder. Members keep custom filenames, original media indices and formats; duplicate names receive a suffix.
+- Packaging runs locally without re-encoding images or using an external service. Cancel before the save request; if any image fails, an incomplete ZIP is not saved. Retry or switch to individual files in Settings.
+- History retains separate image records with the archive/member name. Download an individual image again from history, or open the original post to recreate its ZIP.
+- Subfolders still require Tampermonkey Browser API mode. ZIP32 has a format capacity of approximately 4 GiB; download individually if the archive exceeds that capacity.
+
 ## Interface language
 
-Choose Auto, Traditional Chinese (繁體中文) or English in Settings. Auto follows your browser language (Chinese uses Traditional Chinese; other languages use English). Save settings and refresh X to apply the language.
+Choose Auto, Traditional Chinese (繁體中文) or English in Settings. Auto follows your browser language (Chinese uses Traditional Chinese; other languages use English). Settings save automatically; refresh X to apply the language.
 
 MP4 downloads display individual progress panels with received data size and a percentage when the total size is known. Cancel before the save request is submitted. Concurrent downloads have separate indicators; 100% means the source has been received, not that the file is saved to disk.
 
@@ -104,3 +114,5 @@ This project is not affiliated with or endorsed by X Corp. Download only content
 - [Changelog](https://github.com/OSloth/XMediaDownloader/blob/main/CHANGELOG.md)
 
 When reporting issues, include script, browser and Tampermonkey versions and reproduction steps. Do not share cookies or credentials.
+
+Settings are saved automatically. Settings change history retains the latest 100 changes and can be cleared independently.

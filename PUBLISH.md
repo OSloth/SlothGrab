@@ -2,13 +2,19 @@
 
 ## 發布前
 
-先完成實際 X 網頁測試。v1.5.5 沿用 `LICENSE` 所列的 X Media Downloader Personal Use License 1.0，作者懶斯；腳本內嵌完整條款。公開前確認實際有權授權的範圍、第三方授權及平台最新規則。不要宣稱為 OSI 開源授權。
+先完成實際 X 網頁測試。v1.5.6 沿用 `LICENSE` 所列的 X Media Downloader Personal Use License 1.0，作者懶斯；腳本內嵌完整條款。公開前確認實際有權授權的範圍、第三方授權及平台最新規則。不要宣稱為 OSI 開源授權。
+
+### ZIP 功能驗收
+
+- 離線 ZIP 測試：`node tests/test_photo_zip.cjs`（需 Node.js 20+ 及 Python 3）。
+- 實際 X 頁面：確認兩張以上圖片預設逐張下載、自動 ZIP、設定切換後選單不變、單張圖片、混合影片、原圖解壓、指定資料夾、取消及歷史重新下載。
+- ZIP 測試採模擬油猴 API 與 DOM；發布前仍須完成真實 Tampermonkey 與瀏覽器驗收。
 
 ## GitHub
 
 1. 前往 https://github.com/new，建立 Public repository，例如 `XMediaDownloader`。
 2. 確認 Raw 安裝網址可匿名存取；Private 倉庫會導致安裝 HTTP 404。上傳本資料夾內的檔案，包含測試及文件。不要上傳 ZIP、瀏覽器個資或登入資訊。預設分支採 `main`。
-3. 建立 Release / tag，例如 `v1.5.5`，保留版本歷史；未來先測試再更新 `@version`、CHANGELOG，提交至 main。
+3. 建立 Release / tag，例如 `v1.5.6`，保留版本歷史；未來先測試再更新 `@version`、CHANGELOG，提交至 main。
 4. 在 Settings → Rules / Rulesets（依介面可見項目）限制主分支直接推送、強制推送及刪除，並啟用帳號雙重驗證。這不會阻止別人 fork，會保護你的正式倉庫。
 
 ## Greasy Fork

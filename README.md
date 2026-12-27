@@ -4,7 +4,7 @@
 
 一鍵下載 X（Twitter／推特）網頁版的原尺寸圖片及 MP4 影片，並支援 GIF 與動態 WebP 轉存。
 
-![Version](https://img.shields.io/badge/version-1.5.5-1d9bf0) ![Tampermonkey](https://img.shields.io/badge/Tampermonkey-supported-00485b) ![License](https://img.shields.io/badge/license-Personal%20Use-orange)
+![Version](https://img.shields.io/badge/version-1.5.6-1d9bf0) ![Tampermonkey](https://img.shields.io/badge/Tampermonkey-supported-00485b) ![License](https://img.shields.io/badge/license-Personal%20Use-orange)
 
 **免費個人使用、無廣告、無追蹤，不需跳轉第三方下載網站。**
 
@@ -15,6 +15,7 @@
 ## 功能特色
 
 - **原尺寸圖片**：直接保存 X 提供的原尺寸圖片，支援多張圖片下載。
+- **多圖 ZIP 打包**：可自動將同篇推文的多張原尺寸圖片打包成 ZIP，也能保持逐張下載。
 - **影片下載**：優先保存可取得的最高畫質 MP4。
 - **動畫轉存**：將影片轉成 GIF 或動態 WebP，自訂解析度及幀率。
 - **原生介面**：下載圖示融入 X 推文操作列，直接開啟下載選單。
@@ -49,7 +50,16 @@
 
 選單會依推文的媒體類型顯示適用選項。混合圖片與影片的推文可一併保存兩者。
 
-設定及下載歷史也可從 Tampermonkey 選單開啟。點擊面板外的背景、按 Esc 或點擊關閉按鈕即可離開；修改設定後請按「儲存設定」。
+設定及下載歷史也可從 Tampermonkey 選單開啟。點擊面板外的背景、按 Esc 或點擊關閉按鈕即可離開；有效設定變更會自動儲存，可查看最近 100 筆設定更改紀錄。
+
+### 多圖 ZIP 打包
+
+在「設定 → 多圖下載方式」選擇「自動打包 ZIP」或「逐張下載（預設）」。同一篇推文至少兩張圖片時才打包，單張圖片及影片／GIF／WebP 照常下載。純圖片推文的選單固定只有「下載圖片」；按下後由已儲存的設定決定實際下載方式。
+
+- ZIP 檔名為 `帳號_推文ID_photos.zip`，存放於第一張圖片的目標資料夾；封包內保留自訂檔名、原始序號與圖片格式，同名檔案自動加序號。
+- 打包在本機完成，不重新編碼圖片、不需要第三方服務。取得圖片及打包過程可取消；任何圖片失敗時不產生缺圖的 ZIP，可重新下載，或到設定改為逐張下載。
+- 歷史仍以圖片為單位，標明 ZIP 檔名及其中的檔名，可單獨重新下載圖片。如需整份 ZIP，請由原推文重新打包。
+- 指定子資料夾時仍須使用 Tampermonkey Browser API 模式；ZIP32 格式有約 4 GiB 的容量上限，過大的封包可改用逐張下載。
 
 ### 介面語言
 
@@ -196,3 +206,5 @@ Copyright (c) 2026 懶斯
 允許免費個人非商業使用、檢視原始碼及私人修改。未經授權，不得收費、植入營利廣告、商業營利使用或對外再發布原版及修改版本。歡迎分享官方發布連結。完整權利、限制及例外以 [LICENSE](LICENSE) 為準。
 
 本專案與 X Corp. 無隸屬或官方合作關係。請只下載你有權保存的內容。
+
+設定有效變更即自動儲存，設定更改紀錄保留最近 100 筆，可獨立清除。

@@ -4,7 +4,7 @@
 
 A one-click video and image downloader for X (Twitter), supporting original-size images, MP4 video downloads and GIF or animated WebP conversion.
 
-![Version](https://img.shields.io/badge/version-1.5.5-1d9bf0) ![Tampermonkey](https://img.shields.io/badge/Tampermonkey-supported-00485b) ![License](https://img.shields.io/badge/license-Personal%20Use-orange)
+![Version](https://img.shields.io/badge/version-1.5.6-1d9bf0) ![Tampermonkey](https://img.shields.io/badge/Tampermonkey-supported-00485b) ![License](https://img.shields.io/badge/license-Personal%20Use-orange)
 
 **Free for personal use. No ads, tracking or third-party download sites.**
 
@@ -15,6 +15,7 @@ A one-click video and image downloader for X (Twitter), supporting original-size
 ## Features
 
 - **Original-size images:** Save single or multiple images directly from X.
+- **Image ZIP:** Optionally package multiple original-size images in a post into a ZIP archive, or save files individually.
 - **Video downloads:** Save the highest-quality MP4 available to the script.
 - **Animated images:** Convert videos to GIF or animated WebP, with adjustable resolution and frame rate.
 - **Native-style interface:** Access download options directly from the post action bar.
@@ -49,9 +50,18 @@ Click the download icon between Bookmark and Share on any post containing media.
 
 Options depend on the media in the post. Mixed-media posts can save both images and videos. Settings and history are also available in the Tampermonkey menu. Click outside a panel, press Esc or click Close to dismiss it.
 
+### Multiple-image ZIP downloads
+
+In Settings → Multiple image downloads, choose Automatically create ZIP or Individual files (default). A ZIP is created only for two or more images from the same post. Single images, videos and GIF/WebP conversions behave as before. Image-only posts always show a single Download images action, which uses the saved setting to choose how the files are saved.
+
+- The archive is named `username_postID_photos.zip` and uses the first image's requested target folder. Members keep custom filenames, original media indices and formats; duplicate names receive a suffix.
+- Packaging runs locally without re-encoding images or using an external service. Cancel before the save request; if any image fails, an incomplete ZIP is not saved. Retry or switch to individual files in Settings.
+- History retains separate image records with the archive/member name. Download an individual image again from history, or open the original post to recreate its ZIP.
+- Subfolders still require Tampermonkey Browser API mode. ZIP32 has a format capacity of approximately 4 GiB; download individually if the archive exceeds that capacity.
+
 ### Interface language
 
-In Settings, choose **Auto / 自動**, **繁體中文** or **English** under Interface language. Auto uses your browser language (Chinese uses Traditional Chinese; other languages use English). Click Save settings and refresh X to apply the change to all controls and Tampermonkey commands. Existing settings and history are preserved.
+In Settings, choose **Auto / 自動**, **繁體中文** or **English** under Interface language. Auto uses your browser language (Chinese uses Traditional Chinese; other languages use English). Settings save automatically; refresh X to apply the change to all controls and Tampermonkey commands. Existing settings and history are preserved.
 
 MP4 downloads display individual progress panels with received data size and a percentage when the total size is known. Cancel before the save request is submitted. Concurrent downloads have separate indicators; 100% means the source has been received, not that the file is saved to disk.
 
@@ -190,3 +200,5 @@ This project is source-available freeware under the [X Media Downloader Personal
 Free personal non-commercial use, source inspection and private modifications are permitted. Charging fees, adding monetized advertising, commercial use or redistribution of original or modified versions requires permission. Sharing official release links is welcome. The complete rights, restrictions and exceptions are defined in [LICENSE](LICENSE), which governs in case of any discrepancy.
 
 This project is not affiliated with or endorsed by X Corp. Download only content you are entitled to save.
+
+Settings are saved automatically. Settings change history retains the latest 100 changes and can be cleared independently.
