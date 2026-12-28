@@ -2,7 +2,7 @@
 
 ## 發布前
 
-先完成實際 X 網頁測試。v1.5.7 沿用 `LICENSE` 所列的 SlothGrab Personal Use License 1.0，作者懶斯；腳本內嵌完整條款。公開前確認實際有權授權的範圍、第三方授權及平台最新規則。不要宣稱為 OSI 開源授權。
+先完成實際 X 網頁測試。v1.5.8 沿用 `LICENSE` 所列的 SlothGrab Personal Use License 1.0，作者懶斯；腳本內嵌完整條款。公開前確認實際有權授權的範圍、第三方授權及平台最新規則。不要宣稱為 OSI 開源授權。
 
 ### ZIP 功能驗收
 
@@ -14,7 +14,7 @@
 
 1. 既有 Public repository 已更名為 `OSloth/SlothGrab`；勿另建新倉庫。將本機 origin 更新為 `https://github.com/OSloth/SlothGrab.git`，提交新腳本及文件，移除舊 `XMediaDownloader.user.js`。
 2. 確認 Raw 安裝網址 `https://raw.githubusercontent.com/OSloth/SlothGrab/main/SlothGrab.user.js` 可匿名存取；Private 倉庫會導致安裝 HTTP 404。上傳本資料夾內的檔案，包含測試及文件。不要上傳 ZIP、瀏覽器個資或登入資訊。預設分支採 `main`。
-3. 建立 Release / tag，例如 `v1.5.7`，保留版本歷史；未來先測試再更新 `@version`、CHANGELOG，提交至 main。
+3. 建立 Release / tag，例如 `v1.5.8`，保留版本歷史；未來先測試再更新 `@version`、CHANGELOG，提交至 main。
 4. 在 Settings → Rules / Rulesets（依介面可見項目）限制主分支直接推送、強制推送及刪除，並啟用帳號雙重驗證。這不會阻止別人 fork，會保護你的正式倉庫。
 
 ## Greasy Fork
@@ -27,9 +27,9 @@
 
 ## 更名遷移驗收
 
-- 確認既有 Greasy Fork 腳本仍為 ID 610522、版本為 1.5.7，且繁中及英文其他資訊來源皆更新。
+- 確認既有 Greasy Fork 腳本仍為 ID 610522、版本為 1.5.8，且繁中及英文其他資訊來源皆更新。
 - 舊 GitHub 專案網址可能重新導向，但舊 JS 路徑被移除後，直接從舊 Raw 安裝的腳本不能依賴該路徑自動更新。切換新安裝／更新來源前先備份設定及歷史；核對 Tampermonkey 是否辨識為原腳本，避免重複或直接解除安裝。
-- 驗收多圖選擇（選取／取消選取、原序號、ZIP）、圖片／影片檢視器（切換、關閉與目前媒體）、X 的三種佈景與一般下載。原生影片全螢幕不要求注入按鈕。
+- 驗收多圖選擇（選取／取消選取、原序號、ZIP）、圖片檢視器（同篇推文的目前圖片選項、切換及關閉）、影片／全螢幕無浮動下載按鈕、X 的三種佈景與一般下載。
 
 ## 保護正式來源
 
@@ -44,7 +44,7 @@ GitHub 公開倉庫可以被檢視及 fork。本版自訂授權禁止未經許�
 ## 多語系文件維護
 
 - GitHub：`README.md`（繁中）與 `README.en.md`（英文），互相連結。
-- Greasy Fork：新增語系的其他資訊前，須在腳本標頭宣告對應語系的 `@name:語系`，並提供相應描述（例如 `@name:en` 與 `@description:en`）。v1.5.2 已提供繁中（zh-TW）、英文（en）、簡中（zh-CN）及日文（ja）名稱與描述；v1.5.7 已更名為 SlothGrab，保留原 namespace；更名及檔名變更後應驗證現有安裝是否能正常更新。簡中及日文目前僅有發布中繼資料，不代表操作介面或完整介紹已翻譯。同步後核對各語系名稱與描述，以及既有安裝的更新相容性。
+- Greasy Fork：新增語系的其他資訊前，須在腳本標頭宣告對應語系的 `@name:語系`，並提供相應描述（例如 `@name:en` 與 `@description:en`）。v1.5.2 已提供繁中（zh-TW）、英文（en）、簡中（zh-CN）及日文（ja）名稱與描述；v1.5.7 已更名為 SlothGrab，v1.5.8 將預設及英文發布名稱調整為 SlothGrab - X Media Downloader，保留原 namespace；更名及檔名變更後應驗證現有安裝是否能正常更新。簡中及日文目前僅有發布中繼資料，不代表操作介面或完整介紹已翻譯。同步後核對各語系名稱與描述，以及既有安裝的更新相容性。
 - Greasy Fork：「其他資訊」繁中同步網址更新為 `https://raw.githubusercontent.com/OSloth/SlothGrab/main/GREASYFORK.md`；若要提供英文翻譯，可新增語言 English 的其他資訊同步，網址 `https://raw.githubusercontent.com/OSloth/SlothGrab/main/GREASYFORK.en.md`，格式 Markdown。
 - 新增 UI 文字時使用 `trUI(繁中, 英文)`；保留識別碼、檔名變數、DOM 選擇器及歷史儲存格式。介面語言設定儲存後，重新整理 X 生效。
 

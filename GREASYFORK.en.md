@@ -32,7 +32,7 @@ Disable similar scripts to avoid conflicts. Formerly X Media Downloader; renamed
 ## Image selection and media viewer
 
 - **Select images…:** Open a thumbnail selection panel on posts with multiple images. Select or deselect all, see the selected count and download only checked images, retaining original media indices. Two or more selected images are archived if ZIP is enabled.
-- **Download current media:** Supported image and video viewers offer a download control for only the media currently being viewed. Video supports MP4, GIF and WebP. If the current media cannot be identified, the script does not download unrelated items. Native browser video fullscreen controls do not support injected buttons.
+- **Download current image:** When the enlarged image can be confidently matched to the same post, its existing download menu offers this option. Image and video viewers no longer show floating download buttons. MP4, GIF and WebP remain available through the post’s action row.
 - The download menu adapts to X's light, dim and dark themes.
 
 ## Multiple-image ZIP downloads
@@ -80,7 +80,7 @@ Folder examples:
 - `X/{user}/{type}` — by author and type.
 - `X/{year}/{month}/{user}` — by year, month and author.
 
-Leave the folder template blank to save directly to the download directory. The naming guide in Settings lets you insert variables and preview paths. Available variables are `{user}`, `{tweet_id}`, `{media_id}`, `{type}`, `{index}`, `{date}`, `{year}`, `{month}` and `{day}`. Media indices start at 01 for each post, following the media order across images and videos. Dates refer to the download date.
+Leave the folder template blank to save directly to the download directory. A live preview directly below the filename and folder fields shows example paths for images, the preferred video format and ZIP when enabled. The naming guide lets you insert variables. Available variables are `{user}`, `{tweet_id}`, `{media_id}`, `{type}`, `{index}`, `{date}`, `{year}`, `{month}` and `{day}`. Media indices start at 01 for each post, following the media order across images and videos. Dates refer to the download date.
 
 Without a folder, the browser-native download requests the configured filename. For subfolders, use Tampermonkey's Browser API download mode and allow the required file extensions. Folders are relative to your browser download directory. MP4 and image downloads obtain the full media data before handing it to the browser; large files may need more temporary storage and time. If batch downloads are blocked, allow automatic multiple downloads for X in your browser.
 
@@ -88,7 +88,7 @@ For posts containing multiple media files, browser download requests are briefly
 
 ## Download history
 
-Browse thumbnails and covers, search by username, filename or post ID and filter by media type.
+Browse thumbnails and covers, search by username, filename or post ID and filter by media type. Each page shows up to 30 records; the pagination bar stays at the top while scrolling, and changing pages returns to the top.
 
 - **Open original post:** Visit the original media post.
 - **Download again:** Save with the original requested filename and path.

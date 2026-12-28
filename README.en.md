@@ -6,7 +6,7 @@
 
 A one-click video and image downloader for X (Twitter), supporting original-size images, MP4 video downloads and GIF or animated WebP conversion.
 
-![Version](https://img.shields.io/badge/version-1.5.7-1d9bf0) ![Tampermonkey](https://img.shields.io/badge/Tampermonkey-supported-00485b) ![License](https://img.shields.io/badge/license-Personal%20Use-orange)
+![Version](https://img.shields.io/badge/version-1.5.8-1d9bf0) ![Tampermonkey](https://img.shields.io/badge/Tampermonkey-supported-00485b) ![License](https://img.shields.io/badge/license-Personal%20Use-orange)
 
 **Free for personal use. No ads, tracking or third-party download sites.**
 
@@ -20,7 +20,7 @@ A one-click video and image downloader for X (Twitter), supporting original-size
 - **Image ZIP:** Optionally package multiple original-size images in a post into a ZIP archive, or save files individually.
 - **Video downloads:** Save the highest-quality MP4 available to the script.
 - **Animated images:** Convert videos to GIF or animated WebP, with adjustable resolution and frame rate.
-- **Image selection and media viewer:** Download selected images or the currently viewed media.
+- **Image selection:** Download selected images or the currently enlarged image from the matching post’s download menu.
 - **Native-style interface:** Access download options directly from the post action bar.
 - **Custom file organization:** Customize filenames and folder templates with live previews.
 - **Download history:** Browse thumbnails, search, filter, download again or convert saved media.
@@ -58,7 +58,7 @@ Valid settings changes are saved automatically. The settings panel keeps up to 1
 ### Image selection and media viewer
 
 - **Select images…:** Open a thumbnail selection panel on posts with multiple images. Select or deselect all, see the selected count and download only checked images, retaining original media indices. Two or more selected images are archived if ZIP is enabled.
-- **Download current media:** Supported image and video viewers offer a download control for only the media currently being viewed. Video supports MP4, GIF and WebP. If the current media cannot be identified, the script does not download unrelated items. Native browser video fullscreen controls do not support injected buttons.
+- **Download current image:** When the enlarged image can be confidently matched to the same post, its existing download menu offers this option. Image and video viewers no longer show floating download buttons. MP4, GIF and WebP remain available through the post’s action row.
 - The download menu adapts to X's light, dim and dark themes.
 
 ### Multiple-image ZIP downloads
@@ -101,7 +101,7 @@ Conversion takes place locally in your browser, displays progress and can be can
 
 ## Custom filenames and folders
 
-Open Settings to edit templates. Expand Naming variables and help to insert variables into either field and preview the output path.
+Open Settings to edit templates. A live example of the image, preferred video format and (when enabled) ZIP save paths appears directly below the filename and folder fields. Expand Naming variables and help to insert variables into either field.
 
 Default filename: `{user}_{tweet_id}_{type}_{index}`. The extension is added automatically. Leave the folder template blank to save to your browser's download directory.
 
@@ -138,7 +138,7 @@ For posts containing multiple media files, browser download requests are briefly
 
 ## Download history
 
-Open Download history from a post's download menu to see image thumbnails and video covers. Search by username, filename or post ID, or filter by media type.
+Open Download history from a post's download menu to see image thumbnails and video covers. Search by username, filename or post ID, or filter by media type. Each page shows up to 30 records. The pagination bar below the filters stays at the top while scrolling; changing pages returns to the top.
 
 | Action | Description |
 | --- | --- |
