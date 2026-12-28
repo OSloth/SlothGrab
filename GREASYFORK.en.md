@@ -23,7 +23,11 @@ SlothGrab is a one-click video and image downloader for X (Twitter), supporting 
 3. Open or refresh [X](https://x.com/).
 4. Click the download icon between Bookmark and Share on a media post, then choose an option.
 
-Settings and Download history are available from the download menu or Tampermonkey. Click outside a panel, press Esc or click Close to dismiss it. Disable similar scripts to avoid conflicts. Formerly X Media Downloader; renamed to SlothGrab in v1.5.7. This is the same Greasy Fork listing. Update the existing script without uninstalling first and verify that settings and history are retained.
+Settings and Download history are available from the download menu or Tampermonkey. Click outside a panel, press Esc or click Close to dismiss it.
+
+Valid settings changes are saved automatically. The settings panel keeps up to 100 recent changes, which can be cleared separately without affecting download history.
+
+Disable similar scripts to avoid conflicts. Formerly X Media Downloader; renamed to SlothGrab in v1.5.7. This is the same Greasy Fork listing. Update the existing script without uninstalling first and verify that settings and history are retained.
 
 ## Image selection and media viewer
 
@@ -42,7 +46,9 @@ In Settings → Multiple image downloads, choose Automatically create ZIP or Ind
 
 ## Interface language
 
-Choose Auto, Traditional Chinese (繁體中文) or English in Settings. Auto follows your browser language (Chinese uses Traditional Chinese; other languages use English). Settings save automatically; refresh X to apply the language.
+Choose Auto, Traditional Chinese (繁體中文) or English in Settings. Auto follows your browser language (Chinese uses Traditional Chinese; other languages use English). Refresh X after changing the language to apply it.
+
+## MP4 download progress
 
 MP4 downloads display individual progress panels with received data size and a percentage when the total size is known. Cancel before the save request is submitted. Concurrent downloads have separate indicators; 100% means the source has been received, not that the file is saved to disk.
 
@@ -120,5 +126,3 @@ This project is not affiliated with or endorsed by X Corp. Download only content
 - [Changelog](https://github.com/OSloth/SlothGrab/blob/main/CHANGELOG.md)
 
 When reporting issues, include script, browser and Tampermonkey versions and reproduction steps. Do not share cookies or credentials.
-
-Settings are saved automatically. Settings change history retains the latest 100 changes and can be cleared independently.

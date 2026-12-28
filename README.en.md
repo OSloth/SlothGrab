@@ -53,6 +53,8 @@ Click the download icon between Bookmark and Share on any post containing media.
 
 Options depend on the media in the post. Mixed-media posts can save both images and videos. Settings and history are also available in the Tampermonkey menu. Click outside a panel, press Esc or click Close to dismiss it.
 
+Valid settings changes are saved automatically. The settings panel keeps up to 100 recent changes, which can be cleared separately without affecting download history.
+
 ### Image selection and media viewer
 
 - **Select images…:** Open a thumbnail selection panel on posts with multiple images. Select or deselect all, see the selected count and download only checked images, retaining original media indices. Two or more selected images are archived if ZIP is enabled.
@@ -70,7 +72,9 @@ In Settings → Multiple image downloads, choose Automatically create ZIP or Ind
 
 ### Interface language
 
-In Settings, choose **Auto / 自動**, **繁體中文** or **English** under Interface language. Auto uses your browser language (Chinese uses Traditional Chinese; other languages use English). Settings save automatically; refresh X to apply the change to all controls and Tampermonkey commands. Existing settings and history are preserved.
+In Settings, choose **Auto / 自動**, **繁體中文** or **English** under Interface language. Auto uses your browser language (Chinese uses Traditional Chinese; other languages use English). Refresh X after changing the language to apply it to all controls and Tampermonkey commands. Existing settings and history are preserved.
+
+### MP4 download progress
 
 MP4 downloads display individual progress panels with received data size and a percentage when the total size is known. Cancel before the save request is submitted. Concurrent downloads have separate indicators; 100% means the source has been received, not that the file is saved to disk.
 
@@ -209,5 +213,3 @@ This project is source-available freeware under the [SlothGrab Personal Use Lice
 Free personal non-commercial use, source inspection and private modifications are permitted. Charging fees, adding monetized advertising, commercial use or redistribution of original or modified versions requires permission. Sharing official release links is welcome. The complete rights, restrictions and exceptions are defined in [LICENSE](LICENSE), which governs in case of any discrepancy.
 
 This project is not affiliated with or endorsed by X Corp. Download only content you are entitled to save.
-
-Settings are saved automatically. Settings change history retains the latest 100 changes and can be cleared independently.
