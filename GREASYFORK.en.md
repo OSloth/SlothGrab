@@ -1,8 +1,8 @@
-A one-click video and image downloader for X (Twitter), supporting original-size images, MP4 video downloads and GIF or animated WebP conversion.
+SlothGrab is a one-click video and image downloader for X (Twitter), supporting original-size images, MP4 video downloads and GIF or animated WebP conversion.
 
 **Free for personal use. No ads, tracking or third-party download sites.**
 
-[繁體中文](https://github.com/OSloth/XMediaDownloader/blob/main/GREASYFORK.md) · [Full English guide](https://github.com/OSloth/XMediaDownloader/blob/main/README.en.md)
+[繁體中文](https://github.com/OSloth/SlothGrab/blob/main/GREASYFORK.md) · [Full English guide](https://github.com/OSloth/SlothGrab/blob/main/README.en.md)
 
 ## Features
 
@@ -23,11 +23,17 @@ A one-click video and image downloader for X (Twitter), supporting original-size
 3. Open or refresh [X](https://x.com/).
 4. Click the download icon between Bookmark and Share on a media post, then choose an option.
 
-Settings and Download history are available from the download menu or Tampermonkey. Click outside a panel, press Esc or click Close to dismiss it. Disable similar scripts to avoid conflicts. Update the existing script rather than uninstalling it first to preserve settings and history.
+Settings and Download history are available from the download menu or Tampermonkey. Click outside a panel, press Esc or click Close to dismiss it. Disable similar scripts to avoid conflicts. Formerly X Media Downloader; renamed to SlothGrab in v1.5.7. This is the same Greasy Fork listing. Update the existing script without uninstalling first and verify that settings and history are retained.
+
+## Image selection and media viewer
+
+- **Select images…:** Open a thumbnail selection panel on posts with multiple images. Select or deselect all, see the selected count and download only checked images, retaining original media indices. Two or more selected images are archived if ZIP is enabled.
+- **Download current media:** Supported image and video viewers offer a download control for only the media currently being viewed. Video supports MP4, GIF and WebP. If the current media cannot be identified, the script does not download unrelated items. Native browser video fullscreen controls do not support injected buttons.
+- The download menu adapts to X's light, dim and dark themes.
 
 ## Multiple-image ZIP downloads
 
-In Settings → Multiple image downloads, choose Automatically create ZIP or Individual files (default). A ZIP is created only for two or more images from the same post. Single images, videos and GIF/WebP conversions behave as before. Image-only posts always show a single Download images action, which uses the saved setting to choose how the files are saved.
+In Settings → Multiple image downloads, choose Automatically create ZIP or Individual files (default). A ZIP is created only for two or more images from the same post. Single images, videos and GIF/WebP conversions behave as before. The primary action for image-only posts remains Download images; posts with multiple images also offer Select images. The saved setting determines the output when downloading.
 
 - The archive is named `username_postID_photos.zip` and uses the first image's requested target folder. Members keep custom filenames, original media indices and formats; duplicate names receive a suffix.
 - Packaging runs locally without re-encoding images or using an external service. Cancel before the save request; if any image fails, an incomplete ZIP is not saved. Retry or switch to individual files in Settings.
@@ -103,15 +109,15 @@ Settings and history stay in Tampermonkey's local storage. There is no cloud syn
 
 **Author / Maintainer: 懶斯 ([OSloth](https://github.com/OSloth))**
 
-Licensed under the [X Media Downloader Personal Use License 1.0](https://github.com/OSloth/XMediaDownloader/blob/main/LICENSE). Personal non-commercial use and private modifications are permitted; commercial use, charging fees, monetized advertising and redistribution require permission. Full terms and exceptions are governed by LICENSE.
+Licensed under the [SlothGrab Personal Use License 1.0](https://github.com/OSloth/SlothGrab/blob/main/LICENSE). Personal non-commercial use and private modifications are permitted; commercial use, charging fees, monetized advertising and redistribution require permission. Full terms and exceptions are governed by LICENSE.
 
 This project is not affiliated with or endorsed by X Corp. Download only content you are entitled to save.
 
 ## Links
 
-- [GitHub project and English guide](https://github.com/OSloth/XMediaDownloader/blob/main/README.en.md)
-- [Bug reports and feature requests](https://github.com/OSloth/XMediaDownloader/issues)
-- [Changelog](https://github.com/OSloth/XMediaDownloader/blob/main/CHANGELOG.md)
+- [GitHub project and English guide](https://github.com/OSloth/SlothGrab/blob/main/README.en.md)
+- [Bug reports and feature requests](https://github.com/OSloth/SlothGrab/issues)
+- [Changelog](https://github.com/OSloth/SlothGrab/blob/main/CHANGELOG.md)
 
 When reporting issues, include script, browser and Tampermonkey versions and reproduction steps. Do not share cookies or credentials.
 

@@ -1,8 +1,8 @@
-一鍵下載 X（Twitter／推特）網頁版的原尺寸圖片及 MP4 影片，並支援 GIF 與動態 WebP 轉存。
+SlothGrab 是一款 X（Twitter／推特）網頁版媒體下載器，可一鍵保存原尺寸圖片及 MP4 影片，並支援 GIF 與動態 WebP 轉存。
 
 **免費個人使用、無廣告、無追蹤，不需跳轉第三方下載網站。**
 
-[English description](https://github.com/OSloth/XMediaDownloader/blob/main/GREASYFORK.en.md)
+[English description](https://github.com/OSloth/SlothGrab/blob/main/GREASYFORK.en.md)
 
 ## 功能特色
 
@@ -25,11 +25,17 @@
 
 下載選單也可直接開啟「設定」及「下載歷史」。兩個面板均可透過點擊外部背景、按 Esc 或點擊關閉按鈕離開。
 
-建議停用其他同類型腳本，避免功能衝突。更新時請直接更新原腳本，避免解除安裝造成設定及紀錄遺失。
+建議停用其他同類型腳本，避免功能衝突。原 X Media Downloader 自 v1.5.7 起更名為 SlothGrab，本頁仍為同一 Greasy Fork 腳本；請更新既有腳本並確認設定及歷史保留，避免先解除安裝。
+
+## 選擇圖片與媒體檢視器
+
+- **選擇圖片…**：多圖推文可開啟縮圖選擇面板，支援全選／取消全選、選取數量顯示，以及只下載勾選的圖片，保留原推文媒體序號。勾選兩張以上且已啟用 ZIP 時會打包。
+- **下載目前媒體**：在支援的圖片或影片檢視器中提供下載按鈕，只處理目前正在觀看的媒體。影片支援 MP4、GIF、WebP；無法辨識目前媒體時不會任意下載其他項目。瀏覽器原生影片全螢幕控制列不支援插入按鈕。
+- 選單會隨 X 的明亮／暗色／深色佈景調整。
 
 ## 多圖 ZIP 打包
 
-在「設定 → 多圖下載方式」選擇「自動打包 ZIP」或「逐張下載（預設）」。同一篇推文至少兩張圖片時才打包，單張圖片及影片／GIF／WebP 照常下載。純圖片推文的選單固定只有「下載圖片」；按下後由已儲存的設定決定實際下載方式。
+在「設定 → 多圖下載方式」選擇「自動打包 ZIP」或「逐張下載（預設）」。同一篇推文至少兩張圖片時才打包，單張圖片及影片／GIF／WebP 照常下載。純圖片推文的主要下載選項仍為「下載圖片」，多張圖片時另外提供「選擇圖片…」；按下下載後由已儲存的設定決定實際下載方式。
 
 - ZIP 檔名為 `帳號_推文ID_photos.zip`，存放於第一張圖片的目標資料夾；封包內保留自訂檔名、原始序號與圖片格式，同名檔案自動加序號。
 - 打包在本機完成，不重新編碼圖片、不需要第三方服務。取得圖片及打包過程可取消；任何圖片失敗時不產生缺圖的 ZIP，可重新下載，或到設定改為逐張下載。
@@ -125,15 +131,15 @@ MP4 下載會顯示獨立進度面板，包含已接收容量及可取得總大�
 
 **作者／維護者：懶斯（[OSloth](https://github.com/OSloth)）**
 
-本腳本採用 [X Media Downloader Personal Use License 1.0](https://github.com/OSloth/XMediaDownloader/blob/main/LICENSE)。允許免費個人非商業使用及私人修改；未經授權，不得商業營利、收費、植入營利廣告或對外再發布原版及修改版本。完整條款及例外以 LICENSE 為準。
+本腳本採用 [SlothGrab Personal Use License 1.0](https://github.com/OSloth/SlothGrab/blob/main/LICENSE)。允許免費個人非商業使用及私人修改；未經授權，不得商業營利、收費、植入營利廣告或對外再發布原版及修改版本。完整條款及例外以 LICENSE 為準。
 
 本專案與 X Corp. 無隸屬或官方合作關係。請只下載你有權保存的內容。
 
 ## 相關連結
 
-- [GitHub 專案與完整使用說明](https://github.com/OSloth/XMediaDownloader)
-- [問題回報與功能建議](https://github.com/OSloth/XMediaDownloader/issues)
-- [版本更新紀錄](https://github.com/OSloth/XMediaDownloader/blob/main/CHANGELOG.md)
+- [GitHub 專案與完整使用說明](https://github.com/OSloth/SlothGrab)
+- [問題回報與功能建議](https://github.com/OSloth/SlothGrab/issues)
+- [版本更新紀錄](https://github.com/OSloth/SlothGrab/blob/main/CHANGELOG.md)
 
 回報問題時請提供腳本、瀏覽器及 Tampermonkey 版本與重現步驟，勿提供 Cookie、登入憑證或其他敏感資訊。
 

@@ -1,19 +1,19 @@
 // ==UserScript==
-// @name         X Media Downloader
-// @name:en            X Media Downloader - Twitter Video, Image & GIF Downloader
-// @name:zh-TW         X Media Downloader - Twitter／推特影片、圖片、GIF 一鍵下載
-// @name:zh-CN         X Media Downloader - Twitter／推特视频、图片、GIF 一键下载
-// @name:ja            X Media Downloader - Twitter 動画・画像・GIF 保存
+// @name         SlothGrab
+// @name:en            SlothGrab - X/Twitter Media Downloader
+// @name:zh-TW         SlothGrab - X／Twitter 媒體下載器
+// @name:zh-CN         SlothGrab - X／Twitter 媒体下载器
+// @name:ja            SlothGrab - X／Twitter メディアダウンローダー
 // @namespace    urn:local:x-media-downloader
-// @version      1.5.6
+// @version      1.5.7
 // @description        一鍵下載 X／Twitter（推特）原尺寸圖片及可取得的最高畫質 MP4 影片，支援多圖 ZIP 打包、GIF、動態 WebP 轉存、自訂檔名與資料夾及下載歷史。免費個人使用、無廣告、無第三方下載服務。
 // @description:en     Download original-size images and the highest available MP4 videos from X (Twitter). Package multiple images into ZIP, convert videos to GIF or animated WebP, customize filenames and folders, and view download history. Free for personal use, ad-free, no third-party download services.
 // @description:zh-TW  一鍵下載 X／Twitter（推特）原尺寸圖片及可取得的最高畫質 MP4 影片，支援多圖 ZIP 打包、GIF、動態 WebP 轉存、自訂檔名與資料夾及下載歷史。免費個人使用、無廣告、無第三方下載服務。
 // @description:zh-CN  一键下载 X／Twitter（推特）原始尺寸图片及可获取的最高画质 MP4 视频，支持多图 ZIP 打包、GIF、动态 WebP 转换、自定义文件名与文件夹及下载历史。免费个人使用、无广告、无第三方下载服务。
 // @description:ja     X（Twitter）のオリジナル画像と取得可能な最高画質のMP4動画を保存。複数画像のZIP保存、GIF・アニメーションWebP変換、ファイル名・フォルダーのカスタマイズ、ダウンロード履歴に対応。個人利用無料・広告なし・外部ダウンロードサービス不要。
 // @author       懶斯
-// @homepageURL  https://github.com/OSloth/XMediaDownloader
-// @supportURL   https://github.com/OSloth/XMediaDownloader/issues
+// @homepageURL  https://github.com/OSloth/SlothGrab
+// @supportURL   https://github.com/OSloth/SlothGrab/issues
 // @match        https://x.com/*
 // @match        https://twitter.com/*
 // @run-at       document-start
@@ -33,7 +33,7 @@
 // ==/UserScript==
 
 /*
-X Media Downloader Personal Use License 1.0
+SlothGrab Personal Use License 1.0
 LicenseRef-XMD-Personal-Use-1.0
 Copyright (c) 2026 懶斯
 
@@ -55,7 +55,7 @@ Copyright (c) 2026 懶斯
     const VIDEO = 'video, [data-testid="videoPlayer"], [data-testid="videoComponent"]';
     const OWN = '[data-xmd-ui]';
     const cache = new Map(); // 僅保留媒體網址及推文 ID，不儲存完整 API 回應或帳號資料。
-    const stats = { fetch: 0, xhr: 0, initial: 0, errors: 0, fetchHook: false, xhrHook: false };
+    const stats = { fetch: 0, xhr: 0, initial: 0, errors: 0, fetchHook: false, xhrHook: false, scans: 0, postScans: 0 };
     const nativeParse = JSON.parse;
     const pendingPublic = new Map(); // 同一推文的備援查詢共用一個 Promise。
     const snapshots = new WeakMap(); // 媒體 DOM 快照以推文 ID 驗證，不保留已移除的 DOM。
@@ -108,12 +108,15 @@ Copyright (c) 2026 懶斯
         return u.href;
     }
     function bestVariant(variants) {
-        return list(variants).map(v => {
+        let best = null;
+        for (const v of list(variants)) {
             const url = mp4(v?.url || v?.src);
-            if (!url) return null;
+            if (!url) continue;
             const size = new URL(url).pathname.match(/\/(\d+)x(\d+)\//);
-            return { url, bitrate: Number(v.bitrate ?? v.bit_rate) || 0, pixels: size ? +size[1] * +size[2] : 0 };
-        }).filter(Boolean).sort((a, b) => b.bitrate - a.bitrate || b.pixels - a.pixels)[0] || null;
+            const bitrate = Number(v.bitrate ?? v.bit_rate) || 0, pixels = size ? +size[1] * +size[2] : 0;
+            if (!best || bitrate > best.bitrate || (bitrate === best.bitrate && pixels > best.pixels)) best = {url, bitrate, pixels};
+        }
+        return best;
     }
     function normalizeMedia(m) {
         if (!m || typeof m !== 'object') return null;
@@ -141,11 +144,12 @@ Copyright (c) 2026 懶斯
     function put(id, media) {
         if (!/^\d+$/.test(String(id)) || !media.length) return false;
         id = String(id);
-        const merged = mergeMedia(cache.get(id) || [], media);
+        const previous = cache.get(id) || [], merged = mergeMedia(previous, media);
+        const changed = previous.length !== merged.length || merged.some((m,i)=>['key','url','type','ext','quality','poster'].some(k=>m[k]!==previous[i]?.[k]));
         cache.delete(id);
         cache.set(id, merged);
         if (cache.size > 500) cache.delete(cache.keys().next().value);
-        return true;
+        return changed;
     }
 
     // 02. 解析 X 新舊 API 欄位；逐層遍歷以支援引用與轉推的獨立 ID。
@@ -153,15 +157,16 @@ Copyright (c) 2026 懶斯
         if (!root || typeof root !== 'object') return 0;
         const stack = [root];
         let count = 0, visited = 0;
+        const changedIds=new Set();
         while (stack.length && visited++ < 120000) {
             const n = stack.pop();
             if (!n || typeof n !== 'object') continue;
             const id = n.rest_id || n.id_str || n.legacy?.id_str;
             const media = [n.media_entities2, n.legacy?.media_entities2, n.legacy?.extended_entities?.media, n.extended_entities?.media, n.mediaDetails].flatMap(list);
-            if (id && media.length && put(id, media.map(normalizeMedia).filter(Boolean))) count++;
+            if (id && media.length && put(id, media.map(normalizeMedia).filter(Boolean))) {count++;changedIds.add(String(id));}
             for (const child of Object.values(n)) if (child && typeof child === 'object') stack.push(child);
         }
-        if (count) scheduleScan();
+        if (count) scheduleMediaScan(changedIds);
         return count;
     }
     function apiURL(value) {
@@ -397,6 +402,8 @@ Copyright (c) 2026 懶斯
         const cfg = { ...defaults, ...GM_getValue(SETTINGS, {}) };
         // 舊版 skip 設定不再生效：歷史只供查詢，不限制使用者重新下載。
         delete cfg.skip;
+        // 舊測試版的快速下載模式已移除，不採用已儲存的舊選項。
+        delete cfg.quickDownload;
         return cfg;
     }
     // 語系僅影響介面文字；不翻譯儲存鍵、命名變數或網站 DOM 選擇器。
@@ -1061,18 +1068,35 @@ Copyright (c) 2026 懶斯
         return new Promise((resolve, reject) => { queue.push({run, timing, resolve, reject}); pump(); });
     }
     // 06. 原生操作列 UI：不複製 X 的事件或易變 CSS class，沿用現有圖示顏色。
-    let scanTimer = null;
-    let started = false;
-    function scheduleScan() {
+    let scanTimer = null, fullScanPending = false, started = false;
+    const dirtyPosts = new Set(), activePosts = new Map();
+    let lastScanURL = '';
+    // DOM 與 API 僅更新受影響的推文；首次載入／佈景變更才全掃。
+    function queueScan() {
         if (!started || scanTimer !== null) return;
-        scanTimer = setTimeout(() => { scanTimer = null; scan(); }, 100);
+        scanTimer = setTimeout(() => { scanTimer = null; scan(); }, 70);
+    }
+    function scheduleScan() { fullScanPending = true; queueScan(); }
+    function markPost(root) { if (root?.isConnected) dirtyPosts.add(root); }
+    function prunePosts(){for(const root of activePosts.keys())if(!root.isConnected)activePosts.delete(root);}
+    function scheduleMediaScan(ids){
+        if(!started)return;
+        prunePosts();
+        for(const [root,id] of activePosts)if(ids.has(id))markPost(root);
+        if(dirtyPosts.size||viewerRoute()||viewerButton||document.fullscreenElement)queueScan();
+    }
+    function freshPost(root, info) {
+        const prepared = {id:info.id, dom:domMedia(root,info), video:hasVideo(root)};
+        snapshots.set(root,prepared);
+        return prepared;
     }
     function toast(message) {
         document.querySelector('[data-xmd-toast]')?.remove();
         const node = document.createElement('div');
         node.dataset.xmdUi = ''; node.dataset.xmdToast = '';
         node.setAttribute('role', 'status'); node.textContent = message;
-        document.body.append(node);
+        const host=document.fullscreenElement||document.body;
+        (host.tagName==='VIDEO'?document.body:host).append(node);
         setTimeout(() => node.remove(), 6000);
     }
     const paths = {
@@ -1136,10 +1160,12 @@ Copyright (c) 2026 懶斯
         button.dataset.xmdPlacement = 'native';
         if (button.parentElement !== parent || (before && button.nextElementSibling !== before)) parent.insertBefore(button, before);
     }
-    async function handleDownload(root, info, button, mode = 'default') {
+    async function handleDownload(root, info, button, mode = 'default', scope = null) {
         if (button.disabled) return;
-        const current = identify(root);
-        if (!current || current.id !== info.id) { scheduleScan(); return; }
+        const current = scope?.viewer ? currentViewer() : identify(root);
+        if (scope?.viewer ? !sameViewer(current,scope.viewer) : current?.id !== info.id) {
+            toast(trUI('媒體已變更，請重新選擇', 'Media changed; please select it again')); scheduleScan(); return;
+        }
         button.disabled = true;
         setState(button, 'busy', trUI('下載處理中', "Preparing download"));
         const timing = { start: now(), resolveMs: null, firstDispatchMs: null, fallbackMs: null, completeMs: null, items: 0, failures: 0, missing: 0 };
@@ -1168,13 +1194,24 @@ Copyright (c) 2026 懶斯
         }
         try {
             // 優先用掃描快照；若 DOM 有待處理的變更，重新讀取以避免 SPA 重用舊資料。
-            const prepared = snapshots.get(root);
-            const fresh = prepared?.id === info.id && scanTimer === null ? prepared : { id: info.id, dom: domMedia(root, info), video: hasVideo(root) };
-            snapshots.set(root, fresh);
-            let local = resolveLocal(root, info, snapshots.get(root));
-            if (local.missing) local = resolveLocal(root, info, fresh, savedVideoSources(info.id));
+            let fresh, local;
+            if (scope?.viewer) {
+                const resolved = await resolveViewerMedia(scope.viewer);
+                local = {items:[resolved.item],missing:0};
+                positions = {index:()=>resolved.index};
+            } else if (scope) {
+                // 選圖只提交使用者明確選取的媒體，保留原推文序號、不補抓其他影片。
+                fresh = scope.prepared;
+                local = {items:scope.items,missing:0};
+                positions = mediaPositions(scope.api,fresh.dom,scope.all);
+            } else {
+                const prepared = snapshots.get(root);
+                fresh = prepared?.id === info.id && !dirtyPosts.has(root) && !fullScanPending && scanTimer === null ? prepared : freshPost(root,info);
+                local = resolveLocal(root,info,fresh);
+                if (local.missing) local = resolveLocal(root, info, fresh, savedVideoSources(info.id));
+                positions = mediaPositions(cache.get(info.id) || [], fresh.dom, local.items);
+            }
             timing.resolveMs = Math.round(now() - timing.start);
-            positions = mediaPositions(cache.get(info.id) || [], fresh.dom, local.items);
             const photos=[...new Map(local.items.filter(m=>m.type==='photo').map(m=>[videoIdentity(m),m])).values()];
             // 只由已儲存的設定決定實際圖片儲存方式；下載選單不覆寫。
             const useZip=cfg.photoZip===true;
@@ -1246,7 +1283,7 @@ Copyright (c) 2026 懶斯
         } finally {
             timing.completeMs = Math.round(now() - timing.start);
             // 診斷僅記錄耗時，不包含推文 ID、網址或帳號。
-            setTimeout(() => { button.disabled = false; setState(button, 'idle', trUI('下載媒體', "Download media")); }, 900);
+            setTimeout(() => { button.disabled = false; setState(button, 'idle', button.dataset?.xmdViewerButton!==undefined ? trUI('下載目前媒體','Download current media') : trUI('下載媒體', "Download media")); }, 900);
         }
     }
     // 所有媒體共用浮動選單；管理入口不佔用原生操作列。
@@ -1256,9 +1293,6 @@ Copyright (c) 2026 懶斯
         const {node,button}=downloadMenu; downloadMenu=null;
         node.remove(); button.setAttribute('aria-expanded','false');
         if(restoreFocus && button.isConnected)button.focus({preventScroll:true});
-    }
-    function hasConvertible(root, info) {
-        return hasVideo(root) || domMedia(root,info).some(m=>m.type!=='photo') || (cache.get(info.id)||[]).some(m=>m.type!=='photo');
     }
     function positionDownloadMenu() {
         if(!downloadMenu)return;
@@ -1271,69 +1305,328 @@ Copyright (c) 2026 懶斯
     }
     // 圖片下載選項固定；多圖打包政策只由 handleDownload 讀取設定。
     // 影片仍保留原本三種格式選項及其優先順序。
-    function downloadChoices(root, info) {
-        const mixed=domMedia(root,info).some(m=>m.type==='photo') || (cache.get(info.id)||[]).some(m=>m.type==='photo');
-        const convertible=hasConvertible(root,info);
-        const choices=convertible?[['mp4',mixed?trUI('下載圖片及 MP4', "Download images and MP4"):trUI('下載 MP4', "Download MP4")],['gif',mixed?trUI('下載圖片及轉存 GIF', "Download images and convert to GIF"):trUI('轉存 GIF', "Convert to GIF")],['webp',mixed?trUI('下載圖片及轉存 WebP', "Download images and convert to WebP"):trUI('轉存 WebP', "Convert to WebP")]]:[['photo',trUI('下載圖片', "Download images")]];
+    function downloadChoices(root, info, prepared = null, viewer = null) {
+        const dom = prepared?.dom || domMedia(root,info), api = cache.get(info.id)||[];
+        const mixed = !viewer && (dom.some(m=>m.type==='photo') || api.some(m=>m.type==='photo'));
+        const convertible = viewer ? viewer.kind==='video' : (prepared?.video ?? hasVideo(root)) || dom.some(m=>m.type!=='photo') || api.some(m=>m.type!=='photo');
+        const choices=convertible?[['mp4',mixed?trUI('下載圖片及 MP4', "Download images and MP4"):trUI('下載 MP4', "Download MP4")],['gif',mixed?trUI('下載圖片及轉存 GIF', "Download images and convert to GIF"):trUI('轉存 GIF', "Convert to GIF")],['webp',mixed?trUI('下載圖片及轉存 WebP', "Download images and convert to WebP"):trUI('轉存 WebP', "Convert to WebP")]]:[['photo',viewer?trUI('下載目前圖片','Download current image'):trUI('下載圖片', "Download images")]];
         if(convertible){const first=choices.findIndex(([mode])=>mode===settings().gifFormat);if(first>0)choices.unshift(choices.splice(first,1)[0]);}
         return choices;
     }
-    function openDownloadMenu(root, info, button) {
+    function applyTheme(node) {
+        // 依實際 X 佈景（亮色、暗色、深色）而非作業系統偏好。
+        let bg=getComputedStyle(document.body).backgroundColor;
+        if((bg==='transparent'||/rgba\([^)]*,\s*0\)$/.test(bg))&&document.documentElement)bg=getComputedStyle(document.documentElement).backgroundColor;
+        const rgb=bg.match(/\d+(?:\.\d+)?/g)?.map(Number);
+        if(rgb && rgb.length>=3 && (rgb.length<4||rgb[3]>0)){
+            const dark=rgb.slice(0,3).reduce((a,b)=>a+b,0)<384;
+            node.dataset.xmdDark=String(dark);
+            node.style.setProperty('--xmd-surface',dark?bg:'#fff');
+            node.style.setProperty('--xmd-text',dark?'#e7e9ea':'#0f1419');
+        }
+    }
+    function openDownloadMenu(root, info, button, viewer = null) {
         if(downloadMenu?.button===button){closeDownloadMenu(true);return;}
         closeDownloadMenu();
-        const node=element('div',null,document.body);node.dataset.xmdUi='';node.dataset.xmdDownloadMenu='';
+        const prepared=viewer ? {dom:[],video:viewer.kind==='video'} : freshPost(root,info);
+        const host=viewer?.host || document.body;
+        const node=element('div',null,host);node.dataset.xmdUi='';node.dataset.xmdDownloadMenu='';
         node.setAttribute('role','dialog');node.setAttribute('aria-label',trUI('媒體下載選項', "Media download options"));
         node.addEventListener('click',e=>e.stopPropagation());
-        const choices=downloadChoices(root,info);
+        const choices=downloadChoices(root,info,prepared,viewer);
         for(const [mode,label] of choices){
             const option=element('button',label,node);option.type='button';option.dataset.xmdDownloadOption=mode;
-            option.onclick=()=>{closeDownloadMenu(true);void handleDownload(root,info,button,mode);};
+            option.onclick=()=>{closeDownloadMenu(true);void handleDownload(root,info,button,mode,viewer?{viewer}:null);};
+        }
+        if(!viewer){
+            const apiPhotos=(cache.get(info.id)||[]).filter(m=>m.type==='photo');
+            const photos=apiPhotos.length?apiPhotos:prepared.dom.filter(m=>m.type==='photo');
+            if(new Set(photos.filter(m=>m.url).map(m=>m.key)).size>1){
+                const option=element('button',trUI('選擇圖片…','Select images…'),node);
+                option.type='button';option.dataset.xmdSelectImages='';
+                option.onclick=()=>{closeDownloadMenu();openImagePicker(root,info,button);};
+            }
         }
         const separator=element('div',null,node);separator.dataset.xmdMenuDivider='';separator.setAttribute('role','separator');
         for(const [mode,label,action] of [['settings',trUI('設定', "Settings"),showSettings],['history',trUI('下載歷史', "Download history"),showHistory]]){
             const option=element('button',label,node);option.type='button';option.dataset.xmdMenuAction=mode;
-            option.onclick=()=>{closeDownloadMenu(true);action();};
+            option.onclick=()=>{closeDownloadMenu();action();};
         }
-        // 依按鈕所在頁面主題選擇背景色，並限制在可視區域。
-        const bg=getComputedStyle(document.body).backgroundColor;
-        const rgb=bg.match(/\d+(?:\.\d+)?/g)?.map(Number);
-        if(rgb && rgb.length>=3 && (rgb.length<4||rgb[3]>0))node.dataset.xmdDark=String(rgb.slice(0,3).reduce((a,b)=>a+b,0)<384);
-        downloadMenu={node,button};positionDownloadMenu();button.setAttribute('aria-expanded','true');
+        applyTheme(node);
+        downloadMenu={node,button,viewer};positionDownloadMenu();button.setAttribute('aria-expanded','true');
         node.querySelector('button').focus({preventScroll:true});
+    }
+    function createDownloadButton(label) {
+        const button=document.createElement('button');
+        button.type='button';button.dataset.xmdUi='';
+        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+        const path=document.createElementNS(svg.namespaceURI,'path');
+        path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.7');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
+        svg.append(path);button.append(svg);setState(button,'idle',label);
+        button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');
+        return button;
+    }
+    // 一般推文及影片檢視器使用既有下載選單；大圖檢視器只下載目前圖片。
+    // 無自訂快捷鍵、右鍵攔截或組合點擊，保留瀏覽器原生行為。
+    function bindDownloadButton(button,getContext) {
+        button.addEventListener('pointerdown',e=>e.stopPropagation());
+        button.addEventListener('click',e=>{
+            e.preventDefault();e.stopPropagation();
+            if(button.disabled)return;
+            const c=getContext();
+            if(!c){scheduleScan();return;}
+            if(c.viewer?.kind==='photo'){
+                closeDownloadMenu();
+                void handleDownload(c.root,c.info,button,'photo',{viewer:c.viewer});
+                return;
+            }
+            openDownloadMenu(c.root,c.info,button,c.viewer);
+        });
+    }
+    function openImagePicker(root,info,button) {
+        if(identify(root)?.id!==info.id){scheduleScan();return;}
+        const prepared=freshPost(root,info), api=(cache.get(info.id)||[]).slice();
+        const all=resolveLocal(root,info,prepared).items, positions=mediaPositions(api,prepared.dom,all);
+        const photos=all.filter(m=>m.type==='photo').sort((a,b)=>positions.index(a)-positions.index(b));
+        if(photos.length<2){toast(trUI('目前沒有多張可選圖片','Multiple images are not available'));return;}
+        const d=panel(trUI('選擇圖片','Select images'));d.dataset.xmdPicker='';
+        applyTheme(d);
+        const toolbar=element('div',null,d);toolbar.dataset.xmdPickerToolbar='';
+        const count=element('span',null,toolbar);count.setAttribute('aria-live','polite');
+        const toggle=element('button',null,toolbar);toggle.type='button';
+        const grid=element('div',null,d);grid.dataset.xmdPickerGrid='';
+        const selected=new Set(photos.map(p=>p.key)), tiles=[];
+        for(const p of photos){
+            const tile=element('button',null,grid);tile.type='button';tile.dataset.xmdPickerTile='';
+            const index=positions.index(p)+1;
+            tile.setAttribute('aria-label',trUI('圖片 '+index,'Image '+index));tile.setAttribute('aria-pressed','true');
+            const img=element('img',null,tile);img.alt='';img.decoding='async';img.loading='lazy';img.referrerPolicy='no-referrer';
+            const placeholder=element('span',trUI('圖片 '+index,'Image '+index),tile);placeholder.dataset.xmdPickerPlaceholder='';
+            img.addEventListener('error',()=>{img.hidden=true;placeholder.hidden=false;},{once:true});
+            img.addEventListener('load',()=>{placeholder.hidden=true;},{once:true});
+            img.src=thumbnailURL(p.url);
+            const num=element('span',String(index).padStart(2,'0'),tile);num.dataset.xmdPickerNumber='';
+            const check=element('span','✓',tile);check.dataset.xmdPickerCheck='';check.setAttribute('aria-hidden','true');
+            tile.onclick=()=>{if(selected.has(p.key))selected.delete(p.key);else selected.add(p.key);refresh();};
+            tiles.push([p,tile]);
+        }
+        const footer=element('div',null,d);footer.dataset.xmdPickerFooter='';
+        const save=element('button',null,footer);save.type='button';save.dataset.xmdPickerSave='';
+        function refresh(){
+            for(const [p,tile] of tiles)tile.setAttribute('aria-pressed',String(selected.has(p.key)));
+            count.textContent=trUI(`已選 ${selected.size} / ${photos.length} 張`,`${selected.size} of ${photos.length} selected`);
+            toggle.textContent=selected.size===photos.length?trUI('取消全選','Deselect all'):trUI('全選','Select all');
+            save.disabled=!selected.size;
+            const zip=settings().photoZip===true&&selected.size>1;
+            save.textContent=trUI(`下載 ${selected.size} 張`,`Download ${selected.size} image${selected.size===1?'':'s'}`)+(zip?' · ZIP':'');
+        }
+        toggle.onclick=()=>{if(selected.size===photos.length)selected.clear();else photos.forEach(p=>selected.add(p.key));refresh();};
+        save.onclick=()=>{
+            if(!selected.size)return;
+            const items=photos.filter(p=>selected.has(p.key));
+            d.close();void handleDownload(root,info,button,'photo',{items,prepared,api,all});
+        };
+        refresh();
+        d.addEventListener('close',()=>{if(button.isConnected&&!button.disabled)button.focus({preventScroll:true});},{once:true});
     }
     function mount(root, info) {
         const old = [...root.querySelectorAll('[data-xmd-button]')].find(b => b.closest(POST) === root);
-        const prepared = { id: info.id, dom: domMedia(root, info), video: hasVideo(root) };
-        snapshots.set(root, prepared);
+        const prepared = freshPost(root,info);
         const present = (cache.get(info.id) || []).length || prepared.video || prepared.dom.length;
         if (!present) { if(downloadMenu?.button===old)closeDownloadMenu(); old?.remove(); return; }
         const row = actionRow(root);
         if (old && old.dataset.xmdId === info.id) { old.setAttribute('aria-haspopup','dialog'); place(root, old, row); return; }
         if(downloadMenu?.button===old)closeDownloadMenu();
         old?.remove();
-        const button = document.createElement('button');
-        button.type = 'button'; button.dataset.xmdUi = ''; button.dataset.xmdButton = ''; button.dataset.xmdId = info.id;
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
-        const path = document.createElementNS(svg.namespaceURI, 'path');
-        path.setAttribute('fill', 'none'); path.setAttribute('stroke', 'currentColor'); path.setAttribute('stroke-width', '1.7'); path.setAttribute('stroke-linecap', 'round'); path.setAttribute('stroke-linejoin', 'round');
-        svg.append(path); button.append(svg); setState(button, 'idle', trUI('下載媒體', "Download media"));
-        button.addEventListener('pointerdown', e => e.stopPropagation());
-        button.setAttribute('aria-haspopup','dialog');
-        button.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if(button.disabled)return; openDownloadMenu(root,info,button); });
+        const button=createDownloadButton(trUI('下載媒體','Download media'));
+        button.dataset.xmdButton='';button.dataset.xmdId=info.id;
+        bindDownloadButton(button,()=>{
+            if(identify(root)?.id!==info.id)return null;
+            return {root,info};
+        });
         place(root, button, row);
     }
-    function scan() {
+    function scan(force=false) {
+        stats.scans++;
         if(downloadMenu && !downloadMenu.button.isConnected)closeDownloadMenu();
-        for (const root of document.querySelectorAll(POST)) {
+        const full=force||fullScanPending;
+        const roots=full?[...document.querySelectorAll(POST)]:[...dirtyPosts];
+        if(full)activePosts.clear();else prunePosts();
+        fullScanPending=false;dirtyPosts.clear();lastScanURL=location.href;
+        for (const root of roots) {
             try {
-                // 非 article 的外層包裝不重複掛載；引用推文若有獨立 article 可各自處理。
-                if (root.tagName !== 'ARTICLE' && root.querySelector('article')) continue;
+                if(!root.isConnected || (root.tagName !== 'ARTICLE' && root.querySelector('article'))){activePosts.delete(root);continue;}
+                stats.postScans++;
                 const info = identify(root);
-                if (info) mount(root, info);
-                else for (const b of root.querySelectorAll('[data-xmd-button]')) if (b.closest(POST) === root) b.remove();
+                if(info){activePosts.set(root,info.id);mount(root,info);}
+                else {activePosts.delete(root);for(const b of root.querySelectorAll('[data-xmd-button]'))if(b.closest(POST)===root)b.remove();}
             } catch { stats.errors++; }
         }
+        try{mountViewer();}catch{stats.errors++;}
+    }
+    // 06a. 媒體檢視器：以目前可見媒體及推文 ID 確認目標，不從背景貼文猜測。
+    const VIEWER_SURFACE='[data-testid="swipe-to-dismiss"],[data-testid="photoViewer"],[data-testid="mediaViewer"],[data-testid="videoViewer"],[role="dialog"],[aria-modal="true"]';
+    const NAMED_VIEWER='[data-testid="photoViewer"],[data-testid="mediaViewer"],[data-testid="videoViewer"],[data-testid="swipe-to-dismiss"]';
+    let viewerButton=null, mountedViewer=null;
+    function viewerRoute() {
+        const match=location.pathname.match(/\/(photo|video)\/(\d+)\/?$/);
+        const info=match&&postInfo(location.href);
+        return info?{info,kind:match[1],index:Math.max(0,Number(match[2])-1),path:location.pathname}:null;
+    }
+    function visibleArea(node) {
+        if(!node?.isConnected||node.hidden||node.parentElement?.closest('[aria-hidden="true"],[hidden]'))return 0;
+        const r=node.getBoundingClientRect();
+        if(r.width<48||r.height<48)return 0;
+        const style=getComputedStyle(node);
+        if(style.visibility==='hidden'||style.display==='none'||Number(style.opacity)===0)return 0;
+        return Math.max(0,Math.min(r.right,innerWidth)-Math.max(0,r.left))*Math.max(0,Math.min(r.bottom,innerHeight)-Math.max(0,r.top));
+    }
+    function videoFromViewer(v) {
+        const poster=thumbnailURL(v.poster||'');
+        const url=mp4(v.currentSrc)||mp4(v.src)||[...v.querySelectorAll('source')].map(n=>mp4(n.src)).find(Boolean)||'';
+        const gif=poster&&new URL(poster).pathname.match(/^\/tweet_video_thumb\/([\w-]+)(?:\.|$)/);
+        const resolved=url||(gif?'https://video.twimg.com/tweet_video/'+gif[1]+'.mp4':'');
+        return {key:resolved?'domvideo:'+resolved:'',type:gif?'gif':'video',url:resolved,ext:'mp4',quality:0,poster};
+    }
+    function viewerIdentity(item) {
+        if(item.type==='photo')return item.key;
+        const alias=unresolvedIdentity(item);
+        return item.url?videoIdentity(item):(alias||'');
+    }
+    function chooseVisibleMedia(surface, kind, allowArticle=false, route=null) {
+        const selector=kind==='photo'?'img':kind==='video'?'video':'img,video';
+        const found=[];
+        for(const node of surface.matches?.(selector)?[surface]:surface.querySelectorAll(selector)){
+            if(node.closest(OWN))continue;
+            if(!allowArticle&&node.closest(POST)){
+                const link=node.closest('a[href*="/status/"]');
+                if(!route||!surface.matches(VIEWER_SURFACE)||!link||new URL(link.href).pathname.replace(/\/$/,'')!==route.path.replace(/\/$/,''))continue;
+            }
+            const item=node.tagName==='VIDEO'?videoFromViewer(node):photo(node.currentSrc||node.src);
+            if(!item || (kind==='photo'&&item.type!=='photo') || (kind==='video'&&item.type==='photo'))continue;
+            const area=visibleArea(node);if(area)found.push({node,item,area});
+        }
+        found.sort((a,b)=>b.area-a.area);
+        const first=found[0], second=found[1];
+        // 相鄰滑動畫面同時可見且無法分辨時，等待切換完成，而非下載另一張。
+        if(second&&second.area>=first.area*.85&&(!viewerIdentity(first.item)||viewerIdentity(first.item)!==viewerIdentity(second.item)))return null;
+        return first||null;
+    }
+    function currentViewer() {
+        const route=viewerRoute(), fullscreen=document.fullscreenElement;
+        // 原生 video 元素的全螢幕由瀏覽器繪製，無法安全插入 HTML 控制列。
+        if(fullscreen?.tagName==='VIDEO')return null;
+        const named=document.querySelector(NAMED_VIEWER);
+        if(!route&&!fullscreen&&!named)return null;
+        const surfaces=fullscreen?[fullscreen]:[...document.querySelectorAll(VIEWER_SURFACE)].filter(n=>!n.closest(OWN)&&!n.closest(POST));
+        if(route&&!fullscreen){
+            const layers=document.querySelector('#layers');
+            if(layers)surfaces.push(layers);
+            // 部分版型是單獨的媒體頁而不是 dialog；僅採用 article 外的媒體。
+            if(!surfaces.length)surfaces.push(document.querySelector('main')||document.body);
+        }
+        let best=null;
+        for(const surface of surfaces){
+            if(!route&&!fullscreen&&!surface.matches(NAMED_VIEWER)&&!surface.querySelector(NAMED_VIEWER))continue;
+            const candidate=chooseVisibleMedia(surface,route?.kind,!!fullscreen,route);
+            if(candidate&&(!best||candidate.area>best.area))best={...candidate,surface};
+        }
+        if(!best)return null;
+        const owner=best.node.closest(POST), anchor=best.node.closest('a[href*="/status/"]');
+        const linked=anchor&&postInfo(anchor.href);
+        const info=route?.info||(owner&&identify(owner))||linked||postInfo(location.href);
+        if(!info||(linked&&linked.id!==info.id))return null;
+        const kind=best.item.type==='photo'?'photo':'video';
+        if(route&&route.kind!==kind)return null;
+        if(route&&anchor){
+            const linkedIndex=new URL(anchor.href).pathname.match(/\/(photo|video)\/(\d+)\/?$/);
+            if(linkedIndex&&(linkedIndex[1]!==kind||Number(linkedIndex[2])-1!==route.index))return null;
+        }
+        // 有完整 API 圖片資料時，檢查切換路由尚未同步的舊大圖（混合媒體以實際連結為準）。
+        if(route&&kind==='photo'){
+            const cached=cache.get(info.id)||[];
+            if(cached.length>route.index&&cached.every(m=>m.type==='photo')&&cached[route.index].key!==best.item.key)return null;
+            const suffix='/status/'+info.id+'/photo/'+(route.index+1);
+            const linkedKeys=new Set();
+            for(const link of document.querySelectorAll('a[href*="'+suffix+'"]')){
+                if(!link.closest(POST)||!new URL(link.href).pathname.replace(/\/$/,'').endsWith(suffix))continue;
+                const img=link.querySelector('img'), p=img&&photo(img.currentSrc||img.src);
+                if(p)linkedKeys.add(p.key);
+            }
+            if(linkedKeys.size===1&&!linkedKeys.has(best.item.key))return null;
+        }
+        const host=fullscreen||best.node.closest('dialog[open],[role="dialog"],[aria-modal="true"]')||document.body;
+        return {...best,info,kind,route,fullscreen,host,identity:viewerIdentity(best.item),source:best.node.currentSrc||best.node.src||''};
+    }
+    function sameViewer(a,b) {
+        return !!a&&!!b&&a.info.id===b.info.id&&a.kind===b.kind&&a.route?.path===b.route?.path&&a.host===b.host&&
+            (a.identity&&b.identity?a.identity===b.identity:a.node===b.node&&a.source===b.source);
+    }
+    function matchingViewerVideo(items, hint) {
+        const valid=items.filter(m=>m.type!=='photo'&&mp4(m.url));
+        const ids=m=>new Set([viewerIdentity(m),unresolvedIdentity(m)].filter(Boolean));
+        const wanted=ids(hint), poster=thumbnailURL(hint.poster);
+        let matches=valid.filter(m=>[...ids(m)].some(k=>wanted.has(k))||(poster&&thumbnailURL(m.poster)===poster));
+        // 沒有任何身分資訊且只有一支可辨識的影片時，才允許單影片備援。
+        if(!wanted.size&&!poster){
+            const aliases=new Map(valid.map(m=>[unresolvedIdentity(m),videoIdentity(m)]));
+            const distinct=new Set(items.filter(m=>m.type!=='photo').map(m=>m.url&&mp4(m.url)?videoIdentity(m):aliases.get(unresolvedIdentity(m))||unresolvedIdentity(m)).filter(Boolean));
+            if(distinct.size===1)matches=valid;
+        }
+        let best=null;
+        for(const m of matches)if(!best||m.quality>best.quality)best=m;
+        return best;
+    }
+    async function resolveViewerMedia(viewer) {
+        const {info, item:hint, route}=viewer;
+        let dom=[];
+        // 只在按下下載時找同一推文，完整媒體清單用來維持自訂檔名原編號。
+        for(const root of document.querySelectorAll(POST)){
+            if(identify(root)?.id!==info.id)continue;
+            const media=domMedia(root,info);
+            if(media.length>dom.length)dom=media;
+        }
+        let api=(cache.get(info.id)||[]).slice(), item;
+        if(hint.type==='photo'){
+            item=api.find(m=>m.type==='photo'&&m.key===hint.key)||dom.find(m=>m.type==='photo'&&m.key===hint.key)||hint;
+        }else{
+            // 精確 ID／封面優先，來源品質以 API 為準；不把同篇其他影片當成目前影片。
+            const local=[...api,...dom,...(hint.url?[hint]:[])], exact=!!(viewerIdentity(hint)||thumbnailURL(hint.poster));
+            item=matchingViewerVideo(exact?local:api,hint);
+            if(!item&&exact)item=matchingViewerVideo([...local,...savedVideoSources(info.id)],hint);
+            if(!item){
+                const fallback=await fallbackMedia(info.id).catch(()=>[]);
+                const latest=cache.get(info.id)||[];
+                item=matchingViewerVideo(exact?[...latest,...local,...fallback]:[...latest,...fallback],hint);
+                if(item)api=latest.length?mergeMedia(latest,fallback):mergeMedia(api,fallback);
+            }
+            if(!item)throw new Error(trUI('無法確認目前影片的 MP4，請回到原推文再試','Could not identify the current MP4; return to the original post and try again'));
+        }
+        const key=videoIdentity(item);
+        const known=api.some(m=>m.type==='photo'?m.key===key:(m.url&&videoIdentity(m)===key)||unresolvedIdentity(m)===unresolvedIdentity(item))||dom.some(m=>m.url&&videoIdentity(m)===key);
+        const index=known?mediaPositions(api,dom,mergeMedia(dom,[item])).index(item):(route?.index??0);
+        // 僅有目前一張的 DOM 快照且檢視器路由提供原序號時，不重置為 01。
+        return {item,index:!api.length&&dom.length<=1&&route?route.index:index};
+    }
+    function mountViewer() {
+        const viewer=currentViewer();
+        if(!viewer){
+            if(viewerButton&&downloadMenu?.button===viewerButton)closeDownloadMenu();
+            viewerButton?.remove();viewerButton=null;mountedViewer=null;return;
+        }
+        if(viewerButton?.isConnected&&sameViewer(viewer,mountedViewer)){mountedViewer=viewer;return;}
+        if(viewerButton&&downloadMenu?.button===viewerButton)closeDownloadMenu();
+        viewerButton?.remove();mountedViewer=viewer;
+        const button=createDownloadButton(trUI('下載目前媒體','Download current media'));
+        button.dataset.xmdViewerButton='';
+        const label=element('span',trUI('下載','Download'),button);label.dataset.xmdViewerLabel='';
+        bindDownloadButton(button,()=>{
+            const live=currentViewer();
+            if(!sameViewer(live,mountedViewer))return null;
+            return {root:live.surface,info:live.info,viewer:live};
+        });
+        viewer.host.append(button);viewerButton=button;
     }
     // 07. 設定與歷史面板。只在使用者打開選單時讀取完整歷史。
     function element(tag, text, parent) {
@@ -1356,10 +1649,10 @@ Copyright (c) 2026 懶斯
         d.addEventListener('pointerdown',e=>{startedOutside=outside(e);});
         d.addEventListener('click',e=>{if(startedOutside&&outside(e))d.close();startedOutside=false;});
         d.addEventListener('close', () => {attachMediaProgress();d.remove();});
-        d.showModal(); attachMediaProgress(); return d;
+        applyTheme(d);d.showModal(); attachMediaProgress(); return d;
     }
     function showSettings() {
-        const d = panel(trUI('X Media Downloader · 設定', "X Media Downloader · Settings")), cfg = settings();
+        const d = panel(trUI('SlothGrab · 設定', "SlothGrab · Settings")), cfg = settings();
         function field(label, value, id) {
             const l = element('label', label, d), input = element('input', null, l);
             input.value = value; input.dataset.xmdField = id; input.maxLength = 150; return input;
@@ -1397,15 +1690,15 @@ Copyright (c) 2026 懶斯
         for(const [key,desc,example] of vars){
             const row=element('tr',null,body), cell=element('td',null,row), b=element('button',`{${key}}`,cell); b.type='button';b.dataset.xmdToken=key;
             element('td',desc,row);element('td',example,row);
-            b.onclick=()=>{const start=target.selectionStart??target.value.length,end=target.selectionEnd??start,token=`{${key}}`;if(target.value.length-(end-start)+token.length>target.maxLength)return;target.setRangeText(token,start,end,'end');target.focus();persist();};
+            b.onclick=()=>{const start=target.selectionStart??target.value.length,end=target.selectionEnd??start,token=`{${key}}`;if(target.value.length-(end-start)+token.length>target.maxLength)return;target.setRangeText(token,start,end,'end');target.focus();persist([target.dataset.xmdField]);};
         }
         element('p',trUI('檔名範例：{user}_{tweet_id}_{index}；資料夾範例：X/{user}/{type}。序號每篇推文從 01 開始，混合媒體共用序號；日期是下載當日，不是發文日期；副檔名由程式附加。', "Filename example: {user}_{tweet_id}_{index}; folder example: X/{user}/{type}. Indices restart at 01 for each post and are shared across media types. Dates refer to the download date, not the post date. Extensions are added automatically."),guide);
         element('p',trUI('未指定資料夾時使用瀏覽器原生檔名；子資料夾須使用油猴 Browser API 下載模式。瀏覽器仍可能調整檔名。', "Without a folder, filenames use browser-native downloads. Subfolders require Tampermonkey Browser API mode. Your browser may still adjust names."),d);
         element('p',trUI('已下載的媒體可隨時再次下載或轉存；僅防止同頁同一工作同時重複提交。', "Download or convert media again at any time. Only simultaneous duplicate jobs on the same page are prevented."),d);
-        const gifLabel=element('label',trUI('影片下載選單優先格式', "Preferred video download menu format"),d), gifFormat=element('select',null,gifLabel);gifFormat.dataset.xmdField='gifFormat';
+        const gifLabel=element('label',trUI('影片下載優先格式', "Preferred video download format"),d), gifFormat=element('select',null,gifLabel);gifFormat.dataset.xmdField='gifFormat';
         for(const [value,text] of [['mp4',trUI('MP4（快速、原始影片）', "MP4 (fast, original video)")],['gif',trUI('GIF（本機轉換）', "GIF (local conversion)")],['webp',trUI('WebP（本機轉換）', "WebP (local conversion)")]]){const opt=element('option',text,gifFormat);opt.value=value;}
         gifFormat.value=['gif','webp'].includes(cfg.gifFormat)?cfg.gifFormat:'mp4';
-        element('p',trUI('決定影片下載選單的第一個選項；每次仍可自由選擇 MP4、GIF 或動態 WebP。', "Controls the first menu option. You can still choose MP4, GIF or animated WebP each time."),d);
+        element('p',trUI('決定影片下載選單的第一個選項；仍可自由選擇 MP4、GIF 或動態 WebP。', "Controls the first menu option. You can still choose MP4, GIF or animated WebP."),d);
         const warnLabel=element('label',null,d), gifWarn=element('input',null,warnLabel);gifWarn.type='checkbox';gifWarn.checked=cfg.gifWarn!==false;gifWarn.dataset.xmdField='gifWarn';warnLabel.append(trUI(' 顯示 GIF / WebP 轉換警告（大檔案或長影片）', " Show GIF / WebP conversion warning (large or long videos)"));
         element('p',trUI('關閉警告後直接轉換；進度仍會顯示，並可在儲存前取消。', "Disable the warning to convert directly. Progress remains visible and conversion can be cancelled before saving."),d);
         function profileField(label,id,options,value){
@@ -1430,28 +1723,49 @@ Copyright (c) 2026 懶斯
         element('summary',trUI('設定更改紀錄','Settings change history'),log);
         const entries = element('div',null,log);
         const fields = [file,folder,photoZip,gifFormat,gifWarn,gifSide,gifFPS,lang];
-        const names = Object.fromEntries(fields.map(f=>[f.dataset.xmdField,f.parentElement.firstChild.textContent.trim()]));
+        const names = Object.fromEntries(fields.map(f=>[f.dataset.xmdField,f.parentElement.firstChild.textContent.trim() || f.dataset.xmdField]));
+        names.gifWarn=trUI('轉換警告','Conversion warnings');
+        names.quickDownload=trUI('下載按鈕行為（已移除）','Download button behavior (removed)');
+        function logValue(key,value){
+            if(key==='quickDownload')return value?trUI('直接下載','Direct download'):trUI('開啟選單','Open menu');
+            if(key==='photoZip')return value?trUI('自動打包 ZIP','Automatic ZIP'):trUI('逐張下載','Individual files');
+            if(key==='gifWarn')return value?trUI('顯示','Enabled'):trUI('關閉','Disabled');
+            if(key==='gifFormat')return String(value).toUpperCase();
+            return value===''?trUI('未指定','Not specified'):String(value);
+        }
         function renderLog(){
             entries.replaceChildren();
             const rows=GM_getValue(logKey,[]);
             if(!rows.length)element('p',trUI('尚無紀錄','No changes yet'),entries);
             for(const r of rows){
-                element('p',new Date(r.at).toLocaleString()+' · '+(names[r.key]||r.key)+': '+JSON.stringify(r.before)+' → '+JSON.stringify(r.after),entries);
+                element('p',new Date(r.at).toLocaleString()+' · '+(names[r.key]||r.key)+': '+logValue(r.key,r.before)+' → '+logValue(r.key,r.after),entries);
             }
         }
         const clear=element('button',trUI('清除設定紀錄','Clear settings history'),log);
         clear.onclick=()=>{if(window.confirm(trUI('清除所有設定更改紀錄？','Clear all settings change history?'))){GM_setValue(logKey,[]);renderLog();}};
-        function persist(){
+        function persist(keys=Object.keys(values())){
             refresh();
             try {
-                const c=values(), old=settings();
-                validateTemplates(c);
-                const changes=Object.keys(c).filter(k=>c[k]!==old[k]).map(key=>({key,before:old[key],after:c[key],at:new Date().toISOString()}));
-                if(changes.length){GM_setValue(SETTINGS,{...old,...c});GM_setValue(logKey,[...changes,...GM_getValue(logKey,[])].slice(0,100));renderLog();}
-                status.textContent=trUI('設定已自動儲存','Settings saved automatically');
+                const c=values(), old=settings(), next={...old};let invalid='';
+                for(const key of keys){
+                    if(key==='file'||key==='folder'){
+                        try{validateTemplates({...next,[key]:c[key]});}
+                        catch(e){invalid=e.message;continue;}
+                    }
+                    next[key]=c[key];
+                }
+                const changes=keys.filter(k=>next[k]!==old[k]).map(key=>({key,before:old[key],after:next[key],at:new Date().toISOString()}));
+                if(changes.length){
+                    GM_setValue(SETTINGS,next);
+                    try{GM_setValue(logKey,[...changes,...GM_getValue(logKey,[])].slice(0,100));}
+                    catch(e){status.textContent=trUI('設定已儲存，但更改紀錄寫入失敗：','Settings saved, but change history could not be written: ')+e.message;return;}
+                    if(log.open)renderLog();
+                }
+                status.textContent=invalid?trUI('未儲存：','Not saved: ')+invalid:trUI('設定已自動儲存','Settings saved automatically');
             }catch(e){status.textContent=trUI('未儲存：','Not saved: ')+e.message;}
         }
-        for(const f of fields)f.addEventListener(f===file||f===folder?'input':'change',persist);
+        log.addEventListener('toggle',()=>{if(log.open)renderLog();});
+        for(const f of fields)f.addEventListener(f===file||f===folder?'input':'change',()=>persist([f.dataset.xmdField]));
         renderLog();refresh();
         const reset=element('button',trUI('恢復預設', "Restore defaults"),d); reset.onclick=()=>{file.value=defaults.file;folder.value=defaults.folder;photoZip.value=String(defaults.photoZip);gifFormat.value=defaults.gifFormat;gifWarn.checked=defaults.gifWarn;gifSide.value=defaults.gifSide;gifFPS.value=defaults.gifFPS;lang.value=defaults.language;persist();};
     }
@@ -1471,7 +1785,7 @@ Copyright (c) 2026 懶斯
         return frame;
     }
     function showHistory() {
-        const d=panel(trUI('X Media Downloader · 下載歷史', "X Media Downloader · Download history"));
+        const d=panel(trUI('SlothGrab · 下載歷史', "SlothGrab · Download history"));
         element('p',trUI('記錄已送出至瀏覽器或油猴回報完成的下載；顯示請求的檔名／路徑，無法確認實際落盤或檔案仍存在。重新下載使用原請求路徑；移除紀錄不會刪除本機檔案。縮圖來自 X CDN，可能因原媒體失效而無法顯示。', "Records downloads submitted to the browser or reported complete by Tampermonkey. The requested filename/path is shown; actual disk writes and file existence cannot be verified. Download again uses the original requested path. Removing records does not delete local files. Thumbnails come from X and may become unavailable. Images in a ZIP are recorded individually; downloading them again saves each as a separate file."),d);
         const search=element('input',null,d);search.placeholder=trUI('搜尋帳號、檔名、推文 ID', "Search username, filename or post ID");search.dataset.xmdSearch='';search.setAttribute('aria-label',trUI('搜尋歷史', "Search history"));
         const filter=element('select',null,d); for(const [value,label] of [['',trUI('全部類型', "All types")],['photo',trUI('圖片', "Image")],['video',trUI('影片', "Video")],['gif','GIF'],['webp',trUI('動態 WebP', "Animated WebP")]]){const opt=element('option',label,filter);opt.value=value;}
@@ -1557,7 +1871,7 @@ Copyright (c) 2026 懶斯
         const style = document.createElement('style');
         style.dataset.xmdUi = '';
         style.textContent = `
-            [data-xmd-button]{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:34px;height:34px;min-width:0;padding:0;margin:0;border:0;border-radius:50%;background:transparent;color:#71767b;cursor:pointer;position:relative;vertical-align:middle;transition:color .15s,background-color .15s;appearance:none}
+            [data-xmd-button]{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:34px;height:34px;min-width:0;padding:0;margin:0;border:0;border-radius:50%;background:transparent;color:#71767b;cursor:pointer;position:relative;vertical-align:middle;transition:color .15s,background-color .15s;appearance:none;user-select:none}
             [data-xmd-button] svg{width:20px;height:20px;display:block;pointer-events:none}
             [data-xmd-button]:hover,[data-xmd-button]:focus-visible{color:#1d9bf0!important;background:rgba(29,155,240,.1)}
             [data-xmd-button]:focus-visible{outline:2px solid #1d9bf0;outline-offset:1px}
@@ -1570,7 +1884,7 @@ Copyright (c) 2026 懶斯
             [data-xmd-button][data-xmd-state="partial"]{color:#e5a000!important}
             @keyframes xmd-spin{to{transform:rotate(360deg)}}
             @media(prefers-reduced-motion:reduce){[data-xmd-button]{transition:none}[data-xmd-button][data-xmd-state="busy"] svg{animation:none}}
-            [data-xmd-download-menu]{position:fixed;z-index:2147483646;min-width:190px;max-width:calc(100vw - 16px);padding:4px;border:1px solid #71767b55;border-radius:12px;background:#fff;color:#0f1419;box-shadow:0 3px 16px #0004;font:14px/1.5 system-ui,sans-serif;box-sizing:border-box}
+            [data-xmd-download-menu]{position:fixed;z-index:2147483646;min-width:190px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;padding:4px;border:1px solid #71767b55;border-radius:12px;background:#fff;color:#0f1419;box-shadow:0 3px 16px #0004;font:14px/1.5 system-ui,sans-serif;box-sizing:border-box}
             @media(prefers-color-scheme:dark){[data-xmd-download-menu]{background:#16181c;color:#e7e9ea}}
             [data-xmd-download-menu][data-xmd-dark="true"]{background:#16181c;color:#e7e9ea}
             [data-xmd-download-menu][data-xmd-dark="false"]{background:#fff;color:#0f1419}
@@ -1616,16 +1930,44 @@ Copyright (c) 2026 懶斯
             [data-xmd-gif-progress] button{display:block;margin:9px 0 0 auto;padding:4px 12px;border:1px solid #71767b;border-radius:16px;background:transparent;color:#fff;font:inherit;cursor:pointer}
             [data-xmd-gif-progress] button:disabled{opacity:.45;cursor:default}
             [data-xmd-gif-progress] progress{display:block;width:100%;height:10px;margin-top:8px;accent-color:#1d9bf0}
-            [data-xmd-toast]{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);max-width:min(90vw,640px);padding:8px 14px;border-radius:18px;background:#202832;color:#fff;box-shadow:0 3px 16px #0005;font:13px/1.5 system-ui,sans-serif;z-index:2147483647;pointer-events:none;box-sizing:border-box;text-align:center;overflow-wrap:anywhere}`;
+            [data-xmd-toast]{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);max-width:min(90vw,640px);padding:8px 14px;border-radius:18px;background:#202832;color:#fff;box-shadow:0 3px 16px #0005;font:13px/1.5 system-ui,sans-serif;z-index:2147483647;pointer-events:none;box-sizing:border-box;text-align:center;overflow-wrap:anywhere}
+            [data-xmd-download-menu][data-xmd-dark],[data-xmd-panel][data-xmd-dark]{background:var(--xmd-surface);color:var(--xmd-text)}
+            [data-xmd-panel][data-xmd-dark="true"]{color-scheme:dark;border-color:#536471}
+            [data-xmd-panel][data-xmd-dark="false"]{color-scheme:light}
+            [data-xmd-panel] button:focus-visible,[data-xmd-panel] select:focus-visible,[data-xmd-panel] input:focus-visible{outline:2px solid #1d9bf0;outline-offset:2px}
+            [data-xmd-panel][data-xmd-picker]{width:min(520px,94vw);padding:16px;max-height:88vh;border:1px solid #71767b66;box-shadow:0 12px 40px #0004}
+            [data-xmd-picker-toolbar],[data-xmd-picker-footer]{display:flex;align-items:center;justify-content:space-between;gap:8px}
+            [data-xmd-picker-toolbar]{margin:0 0 10px}
+            [data-xmd-picker-toolbar] button{margin:0;color:#1d9bf0;border:0;font-weight:600}
+            [data-xmd-picker-grid]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+            [data-xmd-picker-grid] button[data-xmd-picker-tile]{position:relative;display:grid;place-items:center;aspect-ratio:4/3;overflow:hidden;padding:0;margin:0;border:2px solid #71767b44;border-radius:12px;background:#71767b18;color:inherit;min-width:0}
+            [data-xmd-picker-grid] button[data-xmd-picker-tile][aria-pressed="true"]{border-color:#1d9bf0}
+            [data-xmd-picker-tile] img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+            [data-xmd-picker-placeholder]{font-size:13px}
+            [data-xmd-picker-number],[data-xmd-picker-check]{position:absolute;top:7px;display:grid;place-items:center;color:#fff;background:#000b;border-radius:50%;font-size:13px;height:26px;min-width:26px;pointer-events:none}
+            [data-xmd-picker-number]{left:7px;border-radius:8px}
+            [data-xmd-picker-check]{right:7px;box-sizing:border-box;border:2px solid #fff;font-size:0}
+            [data-xmd-picker-tile][aria-pressed="true"] [data-xmd-picker-check]{background:#1d9bf0;border-color:#fff;font-size:17px;font-weight:700}
+            [data-xmd-picker-footer]{position:sticky;bottom:-16px;margin:12px -16px -16px;padding:12px 16px;background:var(--xmd-surface,Canvas);border-top:1px solid #71767b33;justify-content:flex-end}
+            [data-xmd-picker-footer] button[data-xmd-picker-save]{margin:0;padding:9px 18px;background:#1d9bf0;color:#fff;border-color:transparent;font-weight:700;min-height:40px}
+            [data-xmd-picker-footer] button[data-xmd-picker-save]:hover:not(:disabled){background:#1a8cd8}
+            [data-xmd-viewer-button]{position:fixed;z-index:2147483645;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 14px;border:1px solid #ffffff44;border-radius:999px;background:#1a1d21d9;color:#fff;font:600 14px/1 system-ui,sans-serif;cursor:pointer;appearance:none;user-select:none}
+            [data-xmd-viewer-button] svg{width:19px;height:19px;pointer-events:none}
+            [data-xmd-viewer-button]:hover,[data-xmd-viewer-button]:focus-visible{background:#30363d;outline:2px solid #1d9bf0;outline-offset:2px}
+            [data-xmd-viewer-button][data-xmd-state="busy"] svg{animation:xmd-spin .85s linear infinite}
+            [data-xmd-viewer-button][data-xmd-state="done"]{color:#00ba7c}
+            [data-xmd-viewer-button][data-xmd-state="partial"]{color:#ffc247}
+            [data-xmd-viewer-button][data-xmd-state="error"]{color:#ff6269}
+            [data-xmd-viewer-button]:disabled{cursor:progress}
+            @media(prefers-reduced-motion:reduce){[data-xmd-viewer-button][data-xmd-state="busy"] svg{animation:none}}
+`;
         (document.head || document.documentElement).append(style);
         // JSON script 標籤是另一種初始資料來源；只解析含媒體欄位的內容。
         for (const script of document.querySelectorAll('script[type="application/json"]')) {
             try { if (/media_entities2|extended_entities|mediaDetails/.test(script.textContent)) ingest(nativeParse(script.textContent)); } catch { stats.errors++; }
         }
-        const observer = new MutationObserver(records => {
-            if (records.some(r => !r.target.closest?.(OWN) && (r.type === 'attributes' || [...r.addedNodes, ...r.removedNodes].some(n => n.nodeType === 1 && !n.matches(OWN))))) scheduleScan();
-        });
-        observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'poster', 'href', 'data-testid', 'aria-label', 'role'] });
+        const observer = new MutationObserver(onMutations);
+        observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'poster', 'href', 'srcset', 'data-testid', 'aria-label', 'role', 'aria-hidden', 'aria-modal'] });
         const themeObserver = new MutationObserver(scheduleScan);
         themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
         themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
@@ -1633,21 +1975,48 @@ Copyright (c) 2026 懶斯
         document.addEventListener('keydown',e=>{if(e.key==='Escape'&&downloadMenu){e.preventDefault();e.stopPropagation();closeDownloadMenu(true);}},true);
         window.addEventListener('scroll',positionDownloadMenu,true);
         window.addEventListener('resize',positionDownloadMenu);
-        window.addEventListener('popstate',()=>{closeDownloadMenu();scheduleScan();});
-        scan();
+        const routeChanged=()=>{closeDownloadMenu();queueScan();};
+        window.addEventListener('popstate',routeChanged);
+        window.navigation?.addEventListener('currententrychange',routeChanged);
+        document.addEventListener('fullscreenchange',routeChanged);
+        // 大圖載入或滑動結束時重新確認目前媒體。
+        for(const event of ['load','transitionend'])document.addEventListener(event,e=>{
+            if((viewerRoute()||viewerButton||document.fullscreenElement) && !e.target.closest?.(OWN))queueScan();
+        },true);
+        scan(true);
+    }
+    function onMutations(records) {
+        let relevant=false,removedPost=false;
+        for(const r of records){
+            if(r.target.closest?.(OWN))continue;
+            const changed=r.type==='attributes'||[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(!n.matches(OWN)||(n.matches('[data-xmd-button],[data-xmd-viewer-button]')&&!n.isConnected)));
+            if(!changed)continue;
+            relevant=true;
+            markPost(r.target.closest?.(POST));
+            if(r.type==='childList'){
+                for(const n of r.addedNodes){
+                    if(n.nodeType!==1||n.matches(OWN))continue;
+                    if(n.matches(POST))markPost(n);
+                    for(const root of n.querySelectorAll(POST))markPost(root);
+                }
+                if(!removedPost)removedPost=[...r.removedNodes].some(n=>n.nodeType===1&&!n.matches(OWN)&&(n.matches(POST)||n.querySelector(POST)));
+            }
+        }
+        if(removedPost)prunePosts();
+        if(relevant&&(dirtyPosts.size||viewerButton||downloadMenu||location.href!==lastScanURL||viewerRoute()||document.fullscreenElement||document.querySelector(NAMED_VIEWER)))queueScan();
     }
     installHooks();
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startup, { once: true });
     else startup();
     if (typeof GM_registerMenuCommand === 'function') {
-        GM_registerMenuCommand(trUI('X Media Downloader：設定', "X Media Downloader: Settings"), showSettings);
-        GM_registerMenuCommand(trUI('X Media Downloader：下載歷史', "X Media Downloader: Download history"), showHistory);
-        GM_registerMenuCommand(trUI('X Media Downloader：診斷資訊', "X Media Downloader: Diagnostics"), () => {
+        GM_registerMenuCommand(trUI('SlothGrab：設定', "SlothGrab: Settings"), showSettings);
+        GM_registerMenuCommand(trUI('SlothGrab：下載歷史', "SlothGrab: Download history"), showHistory);
+        GM_registerMenuCommand(trUI('SlothGrab：診斷資訊', "SlothGrab: Diagnostics"), () => {
         const counts = { ...stats, cachedPosts: cache.size, oldDOM: document.querySelectorAll('[data-testid="tweet"]').length, newDOM: document.querySelectorAll('[data-navigation-stop] > article').length, buttons: document.querySelectorAll('[data-xmd-button]').length };
         // 只顯示計數，不包含推文、媒體網址或登入資料。
         const { start, ...last } = perf.last || {};
         const metrics = { ...counts, nativeButtons: document.querySelectorAll('[data-xmd-placement="native"]').length, queued: queue.length, active: perf.active, peak: perf.peak, ...last };
-        alert('X Media Downloader 1.5.6\n' + Object.entries(metrics).map(([k, v]) => `${k}: ${v ?? 'N/A'}`).join('\n'));
+        alert('SlothGrab 1.5.7\n' + Object.entries(metrics).map(([k, v]) => `${k}: ${v ?? 'N/A'}`).join('\n'));
     });
     }
 })();

@@ -1,7 +1,7 @@
 from pathlib import Path
 import base64, os, unittest
 from playwright.sync_api import sync_playwright
-src=(Path(__file__).resolve().parents[1] / 'XMediaDownloader.user.js').read_text(encoding='utf-8')
+src=(Path(__file__).resolve().parents[1] / 'SlothGrab.user.js').read_text(encoding='utf-8')
 # Expose only the actual closure functions for offline testing. Distributed script remains unchanged.
 needle='    installHooks();\n    if (document.readyState'
 assert src.count(needle)==1

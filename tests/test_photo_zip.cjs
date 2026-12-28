@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'), vm=require('node:vm'), os=require('node:os'), path=require('node:path');
 const {execFileSync}=require('node:child_process');
-let src=fs.readFileSync(path.join(__dirname,'../XMediaDownloader.user.js'),'utf8');
+let src=fs.readFileSync(path.join(__dirname,'../SlothGrab.user.js'),'utf8');
 const marker='    installHooks();\n    if (document.readyState';
 assert.equal(src.split(marker).length,2);
 src=src.replace(marker,`    // Test seams: no browser DOM/network, but real queue, ZIP, filename and history.

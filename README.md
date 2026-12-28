@@ -1,14 +1,16 @@
-# X Media Downloader
+# SlothGrab
+
+> 原 X Media Downloader，自 v1.5.7 起更名為 SlothGrab。
 
 **繁體中文** · [English](README.en.md)
 
 一鍵下載 X（Twitter／推特）網頁版的原尺寸圖片及 MP4 影片，並支援 GIF 與動態 WebP 轉存。
 
-![Version](https://img.shields.io/badge/version-1.5.6-1d9bf0) ![Tampermonkey](https://img.shields.io/badge/Tampermonkey-supported-00485b) ![License](https://img.shields.io/badge/license-Personal%20Use-orange)
+![Version](https://img.shields.io/badge/version-1.5.7-1d9bf0) ![Tampermonkey](https://img.shields.io/badge/Tampermonkey-supported-00485b) ![License](https://img.shields.io/badge/license-Personal%20Use-orange)
 
 **免費個人使用、無廣告、無追蹤，不需跳轉第三方下載網站。**
 
-[![Greasy Fork 安裝](https://img.shields.io/badge/Greasy%20Fork-%E5%AE%89%E8%A3%9D%E8%85%B3%E6%9C%AC-990000?style=for-the-badge)](https://greasyfork.org/zh-TW/scripts/610522-x-media-downloader) [![GitHub 安裝](https://img.shields.io/badge/GitHub-%E5%AE%89%E8%A3%9D%E8%85%B3%E6%9C%AC-24292f?style=for-the-badge)](https://raw.githubusercontent.com/OSloth/XMediaDownloader/main/XMediaDownloader.user.js)
+[![Greasy Fork 安裝](https://img.shields.io/badge/Greasy%20Fork-%E5%AE%89%E8%A3%9D%E8%85%B3%E6%9C%AC-990000?style=for-the-badge)](https://greasyfork.org/zh-TW/scripts/610522) [![GitHub 安裝](https://img.shields.io/badge/GitHub-%E5%AE%89%E8%A3%9D%E8%85%B3%E6%9C%AC-24292f?style=for-the-badge)](https://raw.githubusercontent.com/OSloth/SlothGrab/main/SlothGrab.user.js)
 
 [安裝方式](#安裝方式) · [使用教學](#使用教學) · [自訂檔名及資料夾](#自訂檔名及資料夾) · [下載歷史](#下載歷史) · [常見問題](#常見問題)
 
@@ -18,6 +20,7 @@
 - **多圖 ZIP 打包**：可自動將同篇推文的多張原尺寸圖片打包成 ZIP，也能保持逐張下載。
 - **影片下載**：優先保存可取得的最高畫質 MP4。
 - **動畫轉存**：將影片轉成 GIF 或動態 WebP，自訂解析度及幀率。
+- **選擇圖片與媒體檢視器**：可只下載選取的圖片，或下載目前正在觀看的媒體。
 - **原生介面**：下載圖示融入 X 推文操作列，直接開啟下載選單。
 - **自訂儲存方式**：自由設定檔名及資料夾分類，支援即時預覽。
 - **下載歷史**：縮圖、搜尋、類型篩選、重新下載及動畫轉存。
@@ -28,12 +31,12 @@
 
 1. 前往 [Tampermonkey 官方網站](https://www.tampermonkey.net/)，安裝最新版瀏覽器擴充功能。
 2. 選擇以下任一官方安裝管道（擇一即可）：
-   - **[Greasy Fork 安裝（推薦）](https://greasyfork.org/zh-TW/scripts/610522-x-media-downloader)**：進入腳本頁面後點擊「安裝此腳本」。
-   - **[GitHub 安裝](https://raw.githubusercontent.com/OSloth/XMediaDownloader/main/XMediaDownloader.user.js)**：直接開啟 Tampermonkey 安裝畫面。
+   - **[Greasy Fork 安裝（推薦）](https://greasyfork.org/zh-TW/scripts/610522)**：進入腳本頁面後點擊「安裝此腳本」。
+   - **[GitHub 安裝](https://raw.githubusercontent.com/OSloth/SlothGrab/main/SlothGrab.user.js)**：直接開啟 Tampermonkey 安裝畫面。
 3. 在 Tampermonkey 安裝畫面確認並安裝腳本。
 4. 開啟或重新整理 [X](https://x.com/)，即可開始使用。
 
-> 建議停用其他同類型腳本，避免功能衝突。更新時請直接更新原腳本，不要先解除安裝，以免遺失設定及下載歷史。
+> 建議停用其他同類型腳本，避免功能衝突。原 Greasy Fork 使用者請從同一腳本頁面更新；不要先解除安裝。GitHub 舊版直接安裝者需改用新 Raw 網址，更新前先確認 Tampermonkey 辨識為既有腳本並備份設定及紀錄，避免重複安裝或遺失資料。
 
 ## 使用教學
 
@@ -52,9 +55,15 @@
 
 設定及下載歷史也可從 Tampermonkey 選單開啟。點擊面板外的背景、按 Esc 或點擊關閉按鈕即可離開；有效設定變更會自動儲存，可查看最近 100 筆設定更改紀錄。
 
+### 選擇圖片與媒體檢視器
+
+- **選擇圖片…**：多圖推文可開啟縮圖選擇面板，支援全選／取消全選、選取數量顯示，以及只下載勾選的圖片，保留原推文媒體序號。勾選兩張以上且已啟用 ZIP 時會打包。
+- **下載目前媒體**：在支援的圖片或影片檢視器中提供下載按鈕，只處理目前正在觀看的媒體。影片支援 MP4、GIF、WebP；無法辨識目前媒體時不會任意下載其他項目。瀏覽器原生影片全螢幕控制列不支援插入按鈕。
+- 選單會隨 X 的明亮／暗色／深色佈景調整。
+
 ### 多圖 ZIP 打包
 
-在「設定 → 多圖下載方式」選擇「自動打包 ZIP」或「逐張下載（預設）」。同一篇推文至少兩張圖片時才打包，單張圖片及影片／GIF／WebP 照常下載。純圖片推文的選單固定只有「下載圖片」；按下後由已儲存的設定決定實際下載方式。
+在「設定 → 多圖下載方式」選擇「自動打包 ZIP」或「逐張下載（預設）」。同一篇推文至少兩張圖片時才打包，單張圖片及影片／GIF／WebP 照常下載。純圖片推文的主要下載選項仍為「下載圖片」，多張圖片時另外提供「選擇圖片…」；按下下載後由已儲存的設定決定實際下載方式。
 
 - ZIP 檔名為 `帳號_推文ID_photos.zip`，存放於第一張圖片的目標資料夾；封包內保留自訂檔名、原始序號與圖片格式，同名檔案自動加序號。
 - 打包在本機完成，不重新編碼圖片、不需要第三方服務。取得圖片及打包過程可取消；任何圖片失敗時不產生缺圖的 ZIP，可重新下載，或到設定改為逐張下載。
@@ -191,7 +200,7 @@ MP4 下載會顯示獨立進度面板，包含已接收容量及可取得總大�
 
 本腳本不包含廣告、追蹤程式或第三方下載服務。媒體及縮圖由 X 提供，設定及下載歷史保存在本機，不會上傳至第三方服務。
 
-遇到問題或有功能建議，歡迎至 [GitHub Issues](https://github.com/OSloth/XMediaDownloader/issues) 回報。請提供腳本版本、瀏覽器與 Tampermonkey 版本、問題描述及重現步驟；必要時可附上 Tampermonkey 選單中的「診斷資訊」。請勿提供 Cookie、登入憑證或其他敏感資訊。
+遇到問題或有功能建議，歡迎至 [GitHub Issues](https://github.com/OSloth/SlothGrab/issues) 回報。請提供腳本版本、瀏覽器與 Tampermonkey 版本、問題描述及重現步驟；必要時可附上 Tampermonkey 選單中的「診斷資訊」。請勿提供 Cookie、登入憑證或其他敏感資訊。
 
 版本更新內容請參閱 [CHANGELOG](CHANGELOG.md)。
 
@@ -201,7 +210,7 @@ MP4 下載會顯示獨立進度面板，包含已接收容量及可取得總大�
 
 Copyright (c) 2026 懶斯
 
-本專案採用 [X Media Downloader Personal Use License 1.0](LICENSE)，為原始碼公開的免費軟體，並非開放原始碼授權。
+本專案採用 [SlothGrab Personal Use License 1.0](LICENSE)，為原始碼公開的免費軟體，並非開放原始碼授權。
 
 允許免費個人非商業使用、檢視原始碼及私人修改。未經授權，不得收費、植入營利廣告、商業營利使用或對外再發布原版及修改版本。歡迎分享官方發布連結。完整權利、限制及例外以 [LICENSE](LICENSE) 為準。
 

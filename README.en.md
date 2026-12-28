@@ -1,14 +1,16 @@
-# X Media Downloader
+# SlothGrab
+
+> Formerly X Media Downloader; renamed to SlothGrab in v1.5.7.
 
 [繁體中文](README.md) · **English**
 
 A one-click video and image downloader for X (Twitter), supporting original-size images, MP4 video downloads and GIF or animated WebP conversion.
 
-![Version](https://img.shields.io/badge/version-1.5.6-1d9bf0) ![Tampermonkey](https://img.shields.io/badge/Tampermonkey-supported-00485b) ![License](https://img.shields.io/badge/license-Personal%20Use-orange)
+![Version](https://img.shields.io/badge/version-1.5.7-1d9bf0) ![Tampermonkey](https://img.shields.io/badge/Tampermonkey-supported-00485b) ![License](https://img.shields.io/badge/license-Personal%20Use-orange)
 
 **Free for personal use. No ads, tracking or third-party download sites.**
 
-[![Install from Greasy Fork](https://img.shields.io/badge/Greasy%20Fork-Install-990000?style=for-the-badge)](https://greasyfork.org/en/scripts/610522-x-media-downloader) [![Install from GitHub](https://img.shields.io/badge/GitHub-Install-24292f?style=for-the-badge)](https://raw.githubusercontent.com/OSloth/XMediaDownloader/main/XMediaDownloader.user.js)
+[![Install from Greasy Fork](https://img.shields.io/badge/Greasy%20Fork-Install-990000?style=for-the-badge)](https://greasyfork.org/en/scripts/610522) [![Install from GitHub](https://img.shields.io/badge/GitHub-Install-24292f?style=for-the-badge)](https://raw.githubusercontent.com/OSloth/SlothGrab/main/SlothGrab.user.js)
 
 [Installation](#installation) · [Usage](#usage) · [Custom filenames and folders](#custom-filenames-and-folders) · [Download history](#download-history) · [FAQ](#faq)
 
@@ -18,6 +20,7 @@ A one-click video and image downloader for X (Twitter), supporting original-size
 - **Image ZIP:** Optionally package multiple original-size images in a post into a ZIP archive, or save files individually.
 - **Video downloads:** Save the highest-quality MP4 available to the script.
 - **Animated images:** Convert videos to GIF or animated WebP, with adjustable resolution and frame rate.
+- **Image selection and media viewer:** Download selected images or the currently viewed media.
 - **Native-style interface:** Access download options directly from the post action bar.
 - **Custom file organization:** Customize filenames and folder templates with live previews.
 - **Download history:** Browse thumbnails, search, filter, download again or convert saved media.
@@ -28,12 +31,12 @@ A one-click video and image downloader for X (Twitter), supporting original-size
 
 1. Install the latest [Tampermonkey](https://www.tampermonkey.net/) browser extension.
 2. Choose one official installation source:
-   - **[Greasy Fork (recommended)](https://greasyfork.org/en/scripts/610522-x-media-downloader):** Open the script page and click Install this script.
-   - **[GitHub](https://raw.githubusercontent.com/OSloth/XMediaDownloader/main/XMediaDownloader.user.js):** Opens the Tampermonkey installation screen directly.
+   - **[Greasy Fork (recommended)](https://greasyfork.org/en/scripts/610522):** Open the script page and click Install this script.
+   - **[GitHub](https://raw.githubusercontent.com/OSloth/SlothGrab/main/SlothGrab.user.js):** Opens the Tampermonkey installation screen directly.
 3. Confirm installation in Tampermonkey.
 4. Open or refresh [X](https://x.com/).
 
-> Disable similar download scripts to avoid conflicts. Update the existing script rather than uninstalling it first, to preserve settings and download history.
+> Disable similar scripts to avoid conflicts. Existing Greasy Fork users should update from the same script page without uninstalling. Users who installed directly from GitHub must switch to the new raw URL. Before updating, confirm Tampermonkey recognizes the existing installation and back up settings and history to avoid duplicates or data loss.
 
 ## Usage
 
@@ -50,9 +53,15 @@ Click the download icon between Bookmark and Share on any post containing media.
 
 Options depend on the media in the post. Mixed-media posts can save both images and videos. Settings and history are also available in the Tampermonkey menu. Click outside a panel, press Esc or click Close to dismiss it.
 
+### Image selection and media viewer
+
+- **Select images…:** Open a thumbnail selection panel on posts with multiple images. Select or deselect all, see the selected count and download only checked images, retaining original media indices. Two or more selected images are archived if ZIP is enabled.
+- **Download current media:** Supported image and video viewers offer a download control for only the media currently being viewed. Video supports MP4, GIF and WebP. If the current media cannot be identified, the script does not download unrelated items. Native browser video fullscreen controls do not support injected buttons.
+- The download menu adapts to X's light, dim and dark themes.
+
 ### Multiple-image ZIP downloads
 
-In Settings → Multiple image downloads, choose Automatically create ZIP or Individual files (default). A ZIP is created only for two or more images from the same post. Single images, videos and GIF/WebP conversions behave as before. Image-only posts always show a single Download images action, which uses the saved setting to choose how the files are saved.
+In Settings → Multiple image downloads, choose Automatically create ZIP or Individual files (default). A ZIP is created only for two or more images from the same post. Single images, videos and GIF/WebP conversions behave as before. The primary action for image-only posts remains Download images; posts with multiple images also offer Select images. The saved setting determines the output when downloading.
 
 - The archive is named `username_postID_photos.zip` and uses the first image's requested target folder. Members keep custom filenames, original media indices and formats; duplicate names receive a suffix.
 - Packaging runs locally without re-encoding images or using an external service. Cancel before the save request; if any image fails, an incomplete ZIP is not saved. Retry or switch to individual files in Settings.
@@ -185,7 +194,7 @@ No cloud sync is provided. Settings and history are stored locally by Tampermonk
 
 The script contains no ads, tracking or third-party download services. Media and thumbnails come from X; settings and history stay in local storage and are not uploaded to third-party services.
 
-Report bugs or suggest features on [GitHub Issues](https://github.com/OSloth/XMediaDownloader/issues). Include the script, browser and Tampermonkey versions, a description and steps to reproduce. If helpful, include Diagnostics from the Tampermonkey menu. Never share cookies, login credentials or other sensitive information.
+Report bugs or suggest features on [GitHub Issues](https://github.com/OSloth/SlothGrab/issues). Include the script, browser and Tampermonkey versions, a description and steps to reproduce. If helpful, include Diagnostics from the Tampermonkey menu. Never share cookies, login credentials or other sensitive information.
 
 See [CHANGELOG](CHANGELOG.md) for version history.
 
@@ -195,7 +204,7 @@ See [CHANGELOG](CHANGELOG.md) for version history.
 
 Copyright (c) 2026 懶斯
 
-This project is source-available freeware under the [X Media Downloader Personal Use License 1.0](LICENSE), not open-source software under an open-source license.
+This project is source-available freeware under the [SlothGrab Personal Use License 1.0](LICENSE), not open-source software under an open-source license.
 
 Free personal non-commercial use, source inspection and private modifications are permitted. Charging fees, adding monetized advertising, commercial use or redistribution of original or modified versions requires permission. Sharing official release links is welcome. The complete rights, restrictions and exceptions are defined in [LICENSE](LICENSE), which governs in case of any discrepancy.
 
