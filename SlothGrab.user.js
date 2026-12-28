@@ -5,7 +5,7 @@
 // @name:zh-CN         SlothGrab - X／Twitter 媒体下载器
 // @name:ja            SlothGrab - X／Twitter メディアダウンローダー
 // @namespace    urn:local:x-media-downloader
-// @version      1.5.8
+// @version      1.5.9
 // @description        一鍵下載 X／Twitter（推特）原尺寸圖片及可取得的最高畫質 MP4 影片，支援多圖 ZIP 打包、GIF、動態 WebP 轉存、自訂檔名與資料夾及下載歷史。免費個人使用、無廣告、無第三方下載服務。
 // @description:en     Download original-size images and the highest available MP4 videos from X (Twitter). Package multiple images into ZIP, convert videos to GIF or animated WebP, customize filenames and folders, and view download history. Free for personal use, ad-free, no third-party download services.
 // @description:zh-TW  一鍵下載 X／Twitter（推特）原尺寸圖片及可取得的最高畫質 MP4 影片，支援多圖 ZIP 打包、GIF、動態 WebP 轉存、自訂檔名與資料夾及下載歷史。免費個人使用、無廣告、無第三方下載服務。
@@ -1163,7 +1163,7 @@ Copyright (c) 2026 懶斯
     async function handleDownload(root, info, button, mode = 'default', scope = null) {
         if (button.disabled) return;
         const current = identify(root);
-        if (current?.id !== info.id || (scope?.viewer && !sameViewer(currentViewer(root,info),scope.viewer))) {
+        if (current?.id !== info.id) {
             toast(trUI('媒體已變更，請重新選擇', 'Media changed; please select it again')); scheduleScan(); return;
         }
         button.disabled = true;
@@ -1195,11 +1195,7 @@ Copyright (c) 2026 懶斯
         try {
             // 優先用掃描快照；若 DOM 有待處理的變更，重新讀取以避免 SPA 重用舊資料。
             let fresh, local;
-            if (scope?.viewer) {
-                const resolved = resolveViewerMedia(scope.viewer,root);
-                local = {items:[resolved.item],missing:0};
-                positions = {index:()=>resolved.index};
-            } else if (scope) {
+            if (scope) {
                 // 選圖只提交使用者明確選取的媒體，保留原推文序號、不補抓其他影片。
                 fresh = scope.prepared;
                 local = {items:scope.items,missing:0};
@@ -1330,23 +1326,10 @@ Copyright (c) 2026 懶斯
         closeDownloadMenu();
         const prepared=freshPost(root,info);
         const host=button.closest('dialog[open]') || document.body;
-        // 只有同一推文的可確認大圖才提供「下載目前圖片」，不在媒體上注入按鈕。
-        const viewer=currentViewer(root,info);
         const node=element('div',null,host);node.dataset.xmdUi='';node.dataset.xmdDownloadMenu='';
         node.setAttribute('role','dialog');node.setAttribute('aria-label',trUI('媒體下載選項', "Media download options"));
         node.addEventListener('click',e=>e.stopPropagation());
         const choices=downloadChoices(root,info,prepared);
-        if(viewer){
-            const option=element('button',trUI('下載目前圖片','Download current image'),node);
-            option.type='button';option.dataset.xmdCurrentImage='';
-            option.onclick=()=>{
-                closeDownloadMenu(true);
-                if(!sameViewer(currentViewer(root,info),viewer)){
-                    toast(trUI('圖片已變更，請重新選擇','Image changed; please select it again'));return;
-                }
-                void handleDownload(root,info,button,'photo',{viewer});
-            };
-        }
         for(const [mode,label] of choices){
             const option=element('button',label,node);option.type='button';option.dataset.xmdDownloadOption=mode;
             option.onclick=()=>{closeDownloadMenu(true);void handleDownload(root,info,button,mode);};
@@ -1471,66 +1454,6 @@ Copyright (c) 2026 懶斯
                 else {activePosts.delete(root);for(const b of root.querySelectorAll('[data-xmd-button]'))if(b.closest(POST)===root)b.remove();}
             } catch { stats.errors++; }
         }
-    }
-    // 06a. 大圖檢視器：僅於操作列選單開啟或點選時確認目前圖片。
-    // 要求圖片路由、同一篇推文、可見大圖及可驗證的媒體身分；不注入浮動控制。
-    const PHOTO_VIEWER='[data-testid="swipe-to-dismiss"],[data-testid="photoViewer"],[data-testid="mediaViewer"],[role="dialog"],[aria-modal="true"]';
-    function visibleArea(node) {
-        if(!node?.isConnected||node.hidden||node.parentElement?.closest('[aria-hidden="true"],[hidden]'))return 0;
-        const r=node.getBoundingClientRect();
-        if(r.width<48||r.height<48)return 0;
-        const style=getComputedStyle(node);
-        if(style.visibility==='hidden'||style.display==='none'||Number(style.opacity)===0)return 0;
-        return Math.max(0,Math.min(r.right,innerWidth)-Math.max(0,r.left))*Math.max(0,Math.min(r.bottom,innerHeight)-Math.max(0,r.top));
-    }
-    function currentViewer(root, info) {
-        const path=location.pathname, match=path.match(/\/photo\/(\d+)\/?$/), routeInfo=match&&postInfo(location.href);
-        if(!routeInfo||routeInfo.id!==info.id||identify(root)?.id!==info.id||document.fullscreenElement)return null;
-        const index=Number(match[1])-1;
-        if(index<0)return null;
-        const route={path,index};
-        const surfaces=[...document.querySelectorAll(PHOTO_VIEWER)].filter(n=>!n.closest(OWN)&&!n.closest(POST));
-        const layers=document.querySelector('#layers');
-        if(layers)surfaces.push(layers);
-        const candidates=new Map();
-        for(const surface of surfaces)for(const img of surface.querySelectorAll('img')){
-            if(img.closest(OWN))continue;
-            const anchor=img.closest('a[href*="/status/"]'), linked=anchor&&postInfo(anchor.href);
-            if(linked&&linked.id!==info.id)continue;
-            const linkPath=linked?new URL(anchor.href).pathname.replace(/\/$/,''):'';
-            const exact=linkPath===path.replace(/\/$/,'');
-            // 側欄推文縮圖不得取代檢視器中的大圖。
-            if(img.closest(POST))continue;
-            const item=photo(img.currentSrc||img.src),area=visibleArea(img);
-            if(item&&area)candidates.set(img,{node:img,item,area,exact});
-        }
-        const found=[...candidates.values()].sort((a,b)=>b.area-a.area),best=found[0];
-        if(!best||found.some((m,i)=>i>0&&m.area>=best.area*.85&&m.item.key!==best.item.key))return null;
-        const api=cache.get(info.id)||[],dom=domMedia(root,info);
-        const links=new Set();
-        const suffix='/status/'+info.id+'/photo/'+(index+1);
-        for(const link of document.querySelectorAll('a[href*="'+suffix+'"]')){
-            if(!link.closest(POST)||!new URL(link.href).pathname.replace(/\/$/,'').endsWith(suffix))continue;
-            const img=link.querySelector('img'),p=img&&photo(img.currentSrc||img.src);
-            if(p)links.add(p.key);
-        }
-        if(links.size>1 || (links.size===1&&!links.has(best.item.key)))return null;
-        // API 同篇純圖的原序號最可靠；混合媒體以明確連結優先。
-        if(api.length&&api.every(m=>m.type==='photo')&&api[index]?.key!==best.item.key)return null;
-        const linked=best.exact||links.has(best.item.key);
-        const ordered=api.length?api:dom;
-        if(!linked&&ordered[index]?.key!==best.item.key)return null;
-        return {...best,info,route,identity:best.item.key};
-    }
-    function sameViewer(a,b) {
-        return !!a&&!!b&&a.info.id===b.info.id&&a.route.path===b.route.path&&a.identity===b.identity;
-    }
-    function resolveViewerMedia(viewer,root) {
-        const {info,item:hint,route}=viewer,api=(cache.get(info.id)||[]).slice(),dom=domMedia(root,info);
-        const known=api.find(m=>m.type==='photo'&&m.key===hint.key)||dom.find(m=>m.type==='photo'&&m.key===hint.key);
-        const item=known||hint;
-        const index=known?mediaPositions(api,dom,mergeMedia(dom,[item])).index(item):route.index;
-        return {item,index:!api.length&&dom.length<=1?route.index:index};
     }
     // 07. 設定與歷史面板。只在使用者打開選單時讀取完整歷史。
     function element(tag, text, parent) {
@@ -1957,7 +1880,7 @@ Copyright (c) 2026 懶斯
         // 只顯示計數，不包含推文、媒體網址或登入資料。
         const { start, ...last } = perf.last || {};
         const metrics = { ...counts, nativeButtons: document.querySelectorAll('[data-xmd-placement="native"]').length, queued: queue.length, active: perf.active, peak: perf.peak, ...last };
-        alert('SlothGrab 1.5.8\n' + Object.entries(metrics).map(([k, v]) => `${k}: ${v ?? 'N/A'}`).join('\n'));
+        alert('SlothGrab 1.5.9\n' + Object.entries(metrics).map(([k, v]) => `${k}: ${v ?? 'N/A'}`).join('\n'));
     });
     }
 })();

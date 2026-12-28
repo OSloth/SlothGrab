@@ -32,7 +32,7 @@ Disable similar scripts to avoid conflicts. Formerly X Media Downloader; renamed
 ## Image selection and media viewer
 
 - **Select images…:** Open a thumbnail selection panel on posts with multiple images. Select or deselect all, see the selected count and download only checked images, retaining original media indices. Two or more selected images are archived if ZIP is enabled.
-- **Download current image:** When the enlarged image can be confidently matched to the same post, its existing download menu offers this option. Image and video viewers no longer show floating download buttons. MP4, GIF and WebP remain available through the post’s action row.
+- Enlarged images and regular posts use the same download menu. No floating download buttons are shown in image or video viewers.
 - The download menu adapts to X's light, dim and dark themes.
 
 ## Multiple-image ZIP downloads

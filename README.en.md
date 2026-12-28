@@ -6,7 +6,7 @@
 
 A one-click video and image downloader for X (Twitter), supporting original-size images, MP4 video downloads and GIF or animated WebP conversion.
 
-![Version](https://img.shields.io/badge/version-1.5.8-1d9bf0) ![Tampermonkey](https://img.shields.io/badge/Tampermonkey-supported-00485b) ![License](https://img.shields.io/badge/license-Personal%20Use-orange)
+![Version](https://img.shields.io/badge/version-1.5.9-1d9bf0) ![Tampermonkey](https://img.shields.io/badge/Tampermonkey-supported-00485b) ![License](https://img.shields.io/badge/license-Personal%20Use-orange)
 
 **Free for personal use. No ads, tracking or third-party download sites.**
 
@@ -20,7 +20,7 @@ A one-click video and image downloader for X (Twitter), supporting original-size
 - **Image ZIP:** Optionally package multiple original-size images in a post into a ZIP archive, or save files individually.
 - **Video downloads:** Save the highest-quality MP4 available to the script.
 - **Animated images:** Convert videos to GIF or animated WebP, with adjustable resolution and frame rate.
-- **Image selection:** Download selected images or the currently enlarged image from the matching post’s download menu.
+- **Image selection:** Choose which images to download from posts with multiple images.
 - **Native-style interface:** Access download options directly from the post action bar.
 - **Custom file organization:** Customize filenames and folder templates with live previews.
 - **Download history:** Browse thumbnails, search, filter, download again or convert saved media.
@@ -58,7 +58,7 @@ Valid settings changes are saved automatically. The settings panel keeps up to 1
 ### Image selection and media viewer
 
 - **Select images…:** Open a thumbnail selection panel on posts with multiple images. Select or deselect all, see the selected count and download only checked images, retaining original media indices. Two or more selected images are archived if ZIP is enabled.
-- **Download current image:** When the enlarged image can be confidently matched to the same post, its existing download menu offers this option. Image and video viewers no longer show floating download buttons. MP4, GIF and WebP remain available through the post’s action row.
+- Enlarged images and regular posts use the same download menu. No floating download buttons are shown in image or video viewers.
 - The download menu adapts to X's light, dim and dark themes.
 
 ### Multiple-image ZIP downloads

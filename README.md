@@ -6,7 +6,7 @@
 
 一鍵下載 X（Twitter／推特）網頁版的原尺寸圖片及 MP4 影片，並支援 GIF 與動態 WebP 轉存。
 
-![Version](https://img.shields.io/badge/version-1.5.8-1d9bf0) ![Tampermonkey](https://img.shields.io/badge/Tampermonkey-supported-00485b) ![License](https://img.shields.io/badge/license-Personal%20Use-orange)
+![Version](https://img.shields.io/badge/version-1.5.9-1d9bf0) ![Tampermonkey](https://img.shields.io/badge/Tampermonkey-supported-00485b) ![License](https://img.shields.io/badge/license-Personal%20Use-orange)
 
 **免費個人使用、無廣告、無追蹤，不需跳轉第三方下載網站。**
 
@@ -20,7 +20,7 @@
 - **多圖 ZIP 打包**：可自動將同篇推文的多張原尺寸圖片打包成 ZIP，也能保持逐張下載。
 - **影片下載**：優先保存可取得的最高畫質 MP4。
 - **動畫轉存**：將影片轉成 GIF 或動態 WebP，自訂解析度及幀率。
-- **選擇圖片**：可只下載選取的圖片，或透過同篇推文的下載選單下載目前放大的圖片。
+- **選擇圖片**：多圖推文可自由選擇要下載的圖片。
 - **原生介面**：下載圖示融入 X 推文操作列，直接開啟下載選單。
 - **自訂儲存方式**：自由設定檔名及資料夾分類，支援即時預覽。
 - **下載歷史**：縮圖、搜尋、類型篩選、重新下載及動畫轉存。
@@ -60,7 +60,7 @@
 ### 選擇圖片與媒體檢視器
 
 - **選擇圖片…**：多圖推文可開啟縮圖選擇面板，支援全選／取消全選、選取數量顯示，以及只下載勾選的圖片，保留原推文媒體序號。勾選兩張以上且已啟用 ZIP 時會打包。
-- **下載目前圖片**：放大圖片時，若能確認目前圖片與同篇推文的媒體身分，原有下載選單會提供此選項。圖片與影片檢視器不再顯示浮動下載按鈕；影片仍可透過推文操作列下載或轉存 MP4、GIF、WebP。
+- 放大圖片與一般推文共用相同下載選單；圖片及影片檢視器不會顯示浮動下載按鈕。
 - 選單會隨 X 的明亮／暗色／深色佈景調整。
 
 ### 多圖 ZIP 打包

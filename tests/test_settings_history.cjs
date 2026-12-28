@@ -60,7 +60,7 @@ assert.equal(src.split(marker).length,2);
 src=src.replace(marker,`    identify=root=>root.info||null;domMedia=root=>root.items||[];hasVideo=root=>(root.items||[]).some(m=>m.type!=='photo');
     attachMediaProgress=()=>{};toast=msg=>messages.push(msg);
     handleDownload=(root,info,button,mode,scope)=>{actions.push({root,info,mode,scope});};
-    window.testXMD={settings,showSettings,showHistory,openImagePicker,createDownloadButton,bindDownloadButton,currentViewer,closeDownloadMenu,put,stats,onMutations,ingest,activePosts,setLanguage:v=>uiLanguage=v,
+    window.testXMD={settings,showSettings,showHistory,openImagePicker,createDownloadButton,bindDownloadButton,closeDownloadMenu,put,stats,onMutations,ingest,activePosts,setLanguage:v=>uiLanguage=v,
        beginScan(){started=true;mount=(root,info)=>mounts.push(info.id);scan(true);},scan};
     return;
 `+marker);
